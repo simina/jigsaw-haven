@@ -392,16 +392,86 @@
     writeSave(current.key, Object.assign(game.serialize(), { updated: Date.now() }));
   }
 
+  /* ---------------- reference picture panel ---------------- */
+  // Visible by default; drag by its bar, three sizes, all remembered between puzzles.
+  const REF_KEY = 'jig:ref';
+  const ref = Object.assign(
+    { show: true, size: matchMedia('(max-width: 760px)').matches ? 0 : 1, x: null, y: null },
+    (() => { try { return JSON.parse(localStorage.getItem(REF_KEY)) || {}; } catch (e) { return {}; } })()
+  );
+  const saveRef = () => localStorage.setItem(REF_KEY, JSON.stringify(ref));
+
+  function refWidth() {
+    const W = $('stage').clientWidth, H = $('stage').clientHeight;
+    const aspect = game ? game.H / game.W : 0.7;
+    let w = [Math.max(150, W * 0.2), Math.max(220, W * 0.33), Math.max(300, W * 0.6)][ref.size];
+    w = Math.min(w, W - 24, (H - 24 - 34) / aspect); // keep the whole panel on screen
+    return Math.max(120, w);
+  }
+
+  function layoutRef() {
+    const lid = $('boxLid'), st = $('stage');
+    lid.classList.toggle('hidden', !ref.show);
+    $('btnBox').classList.toggle('on', ref.show);
+    if (!ref.show || !st.clientWidth) return;
+    lid.style.width = refWidth() + 'px';
+    if (ref.x == null) { lid.style.left = lid.style.top = lid.style.right = lid.style.bottom = ''; return; }
+    const W = st.clientWidth, H = st.clientHeight, w = lid.offsetWidth, h = lid.offsetHeight;
+    const x = Math.max(4, Math.min(W - w - 4, ref.x * (W - w)));
+    const y = Math.max(4, Math.min(H - h - 4, ref.y * (H - h)));
+    lid.style.left = x + 'px'; lid.style.top = y + 'px';
+    lid.style.right = lid.style.bottom = 'auto';
+  }
+
+  function setRef(changes) { Object.assign(ref, changes); saveRef(); layoutRef(); }
+
   function setupBoxLid(it) {
-    const lid = $('boxLid');
-    lid.innerHTML = '';
+    const box = $('lidImg');
+    box.innerHTML = '';
     let c;
     if (it.kind === 'art') c = ART.render(it.id, 1120, 800);
     else { c = document.createElement('canvas'); c.width = 1120; c.height = Math.round(1120 * game.H / game.W); c.getContext('2d').drawImage(game.img, 0, 0, c.width, c.height); }
-    lid.append(c);
-    lid.classList.add('hidden'); lid.classList.remove('big');
-    $('btnBox').classList.remove('on');
+    box.append(c);
+    layoutRef();
   }
+
+  (function dragRef() {
+    const bar = $('lidBar');
+    let d = null;
+    bar.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      const lid = $('boxLid'), r = lid.getBoundingClientRect();
+      d = { dx: e.clientX - r.left, dy: e.clientY - r.top, s: $('stage').getBoundingClientRect() };
+      lid.classList.add('dragging');
+      bar.style.cursor = 'grabbing';
+      try { bar.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      e.preventDefault();
+    });
+    bar.addEventListener('pointermove', e => {
+      if (!d) return;
+      const lid = $('boxLid'), W = d.s.width, H = d.s.height, w = lid.offsetWidth, h = lid.offsetHeight;
+      const x = Math.max(4, Math.min(W - w - 4, e.clientX - d.s.left - d.dx));
+      const y = Math.max(4, Math.min(H - h - 4, e.clientY - d.s.top - d.dy));
+      ref.x = W - w > 0 ? x / (W - w) : 0;
+      ref.y = H - h > 0 ? y / (H - h) : 0;
+      layoutRef();
+    });
+    const end = () => {
+      if (!d) return;
+      d = null;
+      $('boxLid').classList.remove('dragging');
+      bar.style.cursor = '';
+      saveRef();
+    };
+    bar.addEventListener('pointerup', end);
+    bar.addEventListener('pointercancel', end);
+  })();
+
+  $('lidSmaller').onclick = () => setRef({ size: Math.max(0, ref.size - 1) });
+  $('lidBigger').onclick = () => setRef({ size: Math.min(2, ref.size + 1) });
+  $('lidImg').onclick = () => setRef({ size: (ref.size + 1) % 3 });
+  $('lidClose').onclick = () => { setRef({ show: false }); toast('Reference picture hidden: press Picture (or P) to show it'); };
+  window.addEventListener('resize', layoutRef);
 
   function leaveGame() {
     save();
@@ -436,8 +506,7 @@
   $('btnGhost').onclick = () => game && toggle('btnGhost', v => game.setGhost(v));
   $('btnEdges').onclick = () => game && toggle('btnEdges', v => { game.setEdgesOnly(v); toast(v ? 'Showing edge pieces only' : 'Showing all pieces'); });
   $('btnTidy').onclick = () => { if (game) { game.tidy(true); toast('Loose pieces sorted: edges closest to the board'); } };
-  $('btnBox').onclick = () => toggle('btnBox', v => $('boxLid').classList.toggle('hidden', !v));
-  $('boxLid').onclick = () => $('boxLid').classList.toggle('big');
+  $('btnBox').onclick = () => setRef({ show: !ref.show });
   $('btnFull').onclick = () => {
     const d = document;
     if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);

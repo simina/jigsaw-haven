@@ -88,10 +88,16 @@ main { padding: 12px clamp(16px, 4vw, 48px) calc(40px + var(--safe-bottom)); }
 .stage { position: relative; flex: 1; overflow: hidden;
   background-image: radial-gradient(ellipse at center, rgba(255,255,255,.07), rgba(0,0,0,.28)); }
 #board { position: absolute; inset: 0; touch-action: none; display: block; }
-.boxlid { position: absolute; right: 14px; bottom: calc(14px + var(--safe-bottom)); width: 240px; border-radius: 6px; overflow: hidden; cursor: pointer;
-  box-shadow: 0 10px 30px rgba(0,0,0,.5); border: 4px solid #fff; transition: width .25s; z-index: 2; }
-.boxlid.big { width: min(70vw, 760px); }
-.boxlid canvas { display: block; width: 100%; height: auto; }
+.boxlid { position: absolute; right: 14px; bottom: calc(14px + var(--safe-bottom)); width: 300px; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); background: #fff; padding: 0 4px 4px; z-index: 2; touch-action: none; }
+.boxlid.dragging { transition: none; opacity: .9; }
+.lidbar { display: flex; align-items: center; gap: 4px; height: 30px; color: #2b2b2b; font-size: 12.5px; font-weight: 600; cursor: grab; user-select: none; }
+.lidbar .grip { width: 16px; height: 16px; fill: #888; flex: none; }
+.lidbar span { flex: 1; }
+.lidbar button { width: 26px; height: 24px; border: 0; border-radius: 6px; background: #eee; color: #333; cursor: pointer; font-size: 16px; line-height: 1; padding: 0; }
+.lidbar button:hover { background: #ddd; }
+.lidimg { cursor: zoom-in; border-radius: 6px; overflow: hidden; }
+.lidimg canvas { display: block; width: 100%; height: auto; }
 .toast { position: absolute; left: 50%; top: 16px; transform: translate(-50%, -20px); background: rgba(0,0,0,.75); padding: 8px 16px; border-radius: 999px;
   font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -137,7 +143,7 @@ main { padding: 12px clamp(16px, 4vw, 48px) calc(40px + var(--safe-bottom)); }
   .tb span { display: none; }
   .tb { padding: 7px 6px; }
   .toolbar { gap: 6px; }
-  .boxlid { width: 150px; }
+  .lidbar span { display: none; }
   #btnZoomIn, #btnZoomOut { display: none; }
 }
 @media (max-width: 420px) {
