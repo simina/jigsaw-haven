@@ -8,6 +8,34 @@
   const MAX_IMAGE_SIDE = 5200;
   const TABLES = ['#2e4a3c', '#5a3d2b', '#2b2f3a', '#3a2f4a', '#6b6f73', '#d9d2c5'];
 
+  /* ---------------- photo collection (Wikimedia Commons) ---------------- */
+  const PHOTO_MAX = 3840; // load photos at up to 3840 px wide: plenty for 3000 pieces
+  const PHOTO_KINDS = { mountain: 'Mountains', lake: 'Lakes', waterfall: 'Waterfalls', river: 'Rivers', forest: 'Forests', meadow: 'Meadows', coast: 'Coasts', glacier: 'Glaciers', volcano: 'Volcanoes', canyon: 'Canyons', desert: 'Deserts' };
+  const PHOTOS = window.PHOTOS || [];
+  function photoUrl(ph, size) {
+    const n = encodeURIComponent(ph.t.replace(/ /g, '_'));
+    return ph.w > size
+      ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${ph.p}/${n}/${size}px-${n}`
+      : `https://upload.wikimedia.org/wikipedia/commons/${ph.p}/${n}`;
+  }
+  const photoPage = ph => 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(ph.t.replace(/ /g, '_'));
+  function photoItem(ph) {
+    const s = Math.min(1, PHOTO_MAX / ph.w);
+    return {
+      kind: 'photo', key: 'photo:' + ph.t, id: ph.t, title: ph.place, photo: ph,
+      w: Math.round(ph.w * s), h: Math.round(ph.h * s), cat: 'Photo · ' + PHOTO_KINDS[ph.kind]
+    };
+  }
+  function fillCredit(el, it) {
+    el.textContent = '';
+    if (!it || it.kind !== 'photo') { el.classList.add('hidden'); return; }
+    const ph = it.photo, a = document.createElement('a');
+    a.href = photoPage(ph); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Wikimedia Commons';
+    el.append(`Photo by ${ph.by} · ${ph.lic} · `, a);
+    el.classList.remove('hidden');
+  }
+  let photoKind = 'all';
+
   let category = 'all';
   let game = null;
   let current = null; // { key, title, kind: 'art'|'custom', id, w, h, record }
@@ -118,19 +146,38 @@
       return copy;
     }
     const img = new Image();
-    img.src = item.thumb;
     img.alt = item.title;
+    if (item.kind === 'photo') { img.loading = 'lazy'; img.crossOrigin = 'anonymous'; img.src = photoUrl(item.photo, 500); }
+    else img.src = item.thumb;
     return img;
+  }
+
+  function buildSubtabs() {
+    const st = $('subtabs');
+    st.classList.toggle('hidden', category !== 'photos');
+    if (category !== 'photos' || st.childElementCount) return;
+    const kinds = ['all', ...Object.keys(PHOTO_KINDS).filter(k => PHOTOS.some(p => p.kind === k))];
+    for (const k of kinds) {
+      const b = document.createElement('button');
+      b.textContent = k === 'all' ? `All photos (${PHOTOS.length})` : `${PHOTO_KINDS[k]} (${PHOTOS.filter(p => p.kind === k).length})`;
+      b.className = k === photoKind ? 'on' : '';
+      b.onclick = () => { photoKind = k; st.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); buildGallery(); };
+      st.append(b);
+    }
   }
 
   async function buildGallery() {
     const g = $('gallery');
     g.innerHTML = '';
     $('mineHint').classList.toggle('hidden', category !== 'mine');
+    buildSubtabs();
     let items = [];
-    if (category !== 'mine') {
+    if (category === 'all' || category === 'nature' || category === 'kids') {
       items = ART.scenes.filter(s => category === 'all' || s.category === category)
         .map(s => ({ kind: 'art', key: 'art:' + s.id, id: s.id, title: s.title, w: ART.fullSize[0], h: ART.fullSize[1], cat: s.category === 'kids' ? 'Kids & Stories' : 'Nature' }));
+    }
+    if (category === 'photos' || category === 'all') {
+      items = items.concat(PHOTOS.filter(p => category === 'all' || photoKind === 'all' || p.kind === photoKind).map(photoItem));
     }
     if (category === 'mine' || category === 'all') {
       const imgs = await allImages().catch(() => []);
@@ -146,7 +193,9 @@
       const s = loadSave(it.key);
       meta.innerHTML = `<b></b><span></span>`;
       meta.querySelector('b').textContent = it.title;
-      meta.querySelector('span').textContent = `${it.cat} · ${it.w}×${it.h}`;
+      meta.querySelector('span').textContent = it.kind === 'photo'
+        ? `${it.cat} · by ${it.photo.by}`
+        : `${it.cat} · ${it.w}×${it.h}`;
       card.append(thumb, meta);
       if (s) {
         const b = document.createElement('div');
@@ -206,6 +255,7 @@
   function openSetup(it) {
     current = it;
     $('setupTitle').textContent = it.title;
+    fillCredit($('setupCredit'), it);
     const pv = $('setupPreview'); pv.innerHTML = ''; pv.append(thumbFor(it));
     const s = loadSave(it.key);
     if (s && !s.done) {
@@ -259,8 +309,20 @@
       setLoad('Painting the picture…', 0.05); await nextFrame();
       return ART.render(it.id, ART.fullSize[0], ART.fullSize[1], { grain: true });
     }
-    setLoad('Loading your image…', 0.05); await nextFrame();
-    const bmp = await createImageBitmap(it.record.blob);
+    let bmp;
+    if (it.kind === 'photo') {
+      setLoad('Downloading the photo…', 0.03); await nextFrame();
+      bmp = await new Promise((res, rej) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => res(img);
+        img.onerror = () => rej(new Error('the photo could not be downloaded. Check your internet connection and try again.'));
+        img.src = photoUrl(it.photo, PHOTO_MAX);
+      });
+    } else {
+      setLoad('Loading your image…', 0.05); await nextFrame();
+      bmp = await createImageBitmap(it.record.blob);
+    }
     const s = Math.min(1, MAX_IMAGE_SIDE / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
@@ -333,6 +395,7 @@
 
   function celebrate(elapsed) {
     $('completeInfo').textContent = `${game.pieces.length} pieces in ${fmtTime(elapsed)}. Well done!`;
+    fillCredit($('completeCredit'), current);
     const cf = $('confetti'); cf.innerHTML = '';
     const cols = ['#f4b740', '#e2574c', '#5ab0e6', '#7fd36b', '#c78cf2', '#ffffff'];
     for (let i = 0; i < 70; i++) {

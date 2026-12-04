@@ -36,6 +36,11 @@ button { font: inherit; color: inherit; }
 .tabs { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
 .tabs button { background: var(--panel); border: 1px solid #36504a; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
 .tabs button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.subtabs { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.subtabs button { background: transparent; border: 1px solid #36504a; padding: 4px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.subtabs button.on { border-color: var(--accent); color: var(--accent); }
+.credit { color: var(--muted); font-size: 12.5px; margin: 0; }
+.credit a { color: #8cc8ff; }
 
 main { padding: 12px clamp(16px, 4vw, 48px) calc(40px + var(--safe-bottom)); }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }

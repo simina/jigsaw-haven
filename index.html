@@ -28,8 +28,10 @@
         <button data-cat="all" class="on">All</button>
         <button data-cat="nature">Nature</button>
         <button data-cat="kids">Kids &amp; Stories</button>
+        <button data-cat="photos">Photos</button>
         <button data-cat="mine">My Images</button>
       </nav>
+      <nav class="subtabs hidden" id="subtabs"></nav>
     </header>
     <main>
       <div id="gallery" class="gallery"></div>
@@ -79,6 +81,7 @@
       <div class="setup-preview" id="setupPreview"></div>
       <div class="setup-body">
         <h2 id="setupTitle"></h2>
+        <p class="credit hidden" id="setupCredit"></p>
         <div class="resume hidden" id="resumeBox">
           <div><b>Puzzle in progress</b><span id="resumeInfo"></span></div>
           <button class="btn primary" id="btnResume">Continue</button>
@@ -110,6 +113,7 @@
       <div class="confetti" id="confetti"></div>
       <h2>Puzzle complete!</h2>
       <p id="completeInfo"></p>
+      <p class="credit" id="completeCredit"></p>
       <div class="row center">
         <button class="btn" id="btnAdmire">Admire it</button>
         <button class="btn primary" id="btnDone">Back to gallery</button>
@@ -122,6 +126,7 @@
 
   <script src="js/engine.js"></script>
   <script src="js/art.js"></script>
+  <script src="js/photos.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

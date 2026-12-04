@@ -25,6 +25,7 @@ Note: browsers only allow installing and offline use over `https://` or `localho
 - 11 original pictures, painted in code at 4200×3000 so they stay sharp up close:
   - **Nature:** Alpine Lake, Enchanted Forest, Northern Lights, Autumn Valley, Lavender Fields, Seaside Lighthouse
   - **Kids & Stories:** Whisperwood Picnic (fox, owl, bunnies, hedgehog), Friendly Dragon's Castle, Space Explorers, Under the Sea Party, Sunny Farmyard
+- **Photos:** 122 real natural landscape photos (mountains, lakes, waterfalls, rivers, coasts, glaciers, volcanoes, canyons, deserts), loaded at up to 3840 px from Wikimedia Commons Featured pictures. Each photo's author and licence are shown in the game, with a link to its source page. A photo needs an internet connection the first time; after that it's cached for offline play.
 - **My Images:** import your own photos (stored on the device). Use images 4000 px or wider for 1000+ pieces.
 - Classic knob-and-socket piece shapes with embossed edges, pieces scattered around the board like a real table.
 - Pieces snap together and lock onto the board when they are in the right place.
@@ -43,7 +44,11 @@ Keyboard shortcuts: `+`/`-` zoom, `F` fit, `E` edges, `T` sort, `G` ghost, `P` b
 | `js/engine.js` | Piece cutting, rendering, drag/snap, zoom/pan, save state |
 | `js/art.js` | Procedural artwork (all scenes and characters) |
 | `js/app.js` | Gallery, setup dialog, toolbar, persistence |
+| `js/photos.js` | Photo collection: file names, sizes, authors, licences (generated from `tools/photo-picks.html`) |
 | `sw.js`, `manifest.webmanifest` | Offline support and install |
+
+## Photo credits
+The photos are not part of this repository. They are loaded directly from Wikimedia Commons and remain under their own licences (mostly CC BY-SA, some CC BY, CC0 or public domain). Author, licence and source link are shown for each photo in the game and in `tools/photo-picks.html`.
 
 ## Ideas for later
 - Store apps: wrap the same code with Capacitor (iOS/Android) or Tauri (desktop).
