@@ -6,11 +6,14 @@
 <title>Natural landscape photo picks</title>
 <style>
   body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #15201c; color: #f3efe6; }
-  header { padding: 24px 32px 8px; }
+  header { padding: 24px 32px 4px; position: sticky; top: 0; background: #15201c; z-index: 2; }
   h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; }
   header p { margin: 0; color: #a9b8b0; font-size: 14px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; padding: 20px 32px 40px; }
-  .card { background: #1f2d28; border-radius: 12px; overflow: hidden; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 10px; }
+  .chips button { background: #1f2d28; color: #f3efe6; border: 1px solid #36504a; padding: 6px 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; }
+  .chips button.on { background: #f4b740; color: #3a2500; border-color: #f4b740; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; padding: 12px 32px 40px; }
+  .card { background: #1f2d28; border-radius: 12px; overflow: hidden; position: relative; }
   .card a.img { display: block; aspect-ratio: 1.5; background: #22332d; }
   .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .meta { padding: 10px 14px 14px; font-size: 13px; }
@@ -18,58 +21,179 @@
   .meta .n { color: #f4b740; margin-right: 6px; }
   .meta span { color: #a9b8b0; display: block; }
   .tag { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: #2c3e27; color: #bfe0a8; font-size: 12px; }
+  .new { position: absolute; top: 8px; left: 8px; background: #f4b740; color: #3a2500; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
   .meta a { color: #8cc8ff; }
 </style>
 </head>
 <body>
 <header>
   <h1>Natural landscape photo picks</h1>
-  <p>Wikimedia Commons featured pictures. All free-licensed and at least Full HD (most are 4K+). Click a photo for the full-size original.</p>
+  <p>122 Wikimedia Commons featured pictures: free-licensed, at least Full HD, most 4K+. Click a photo for the full-size original. The <b>source</b> link shows licence and credit.</p>
+  <div class="chips" id="chips"></div>
 </header>
 <div class="grid" id="grid"></div>
 <script>
+// [file title, width, height, licence, author, place, kind, isNew]
 const P = [
-  ["Swaledale from Kisdon Hill", "Yorkshire Dales, England", 4608, 3072, "CC BY-SA 3.0", "Kreuzschnabel", "1/13/2015_Swaledale_from_Kisdon_Hill.jpg"],
-  ["Haute Séveraisse valley", "Valgaudemar, French Alps", 3000, 1732, "CC BY-SA 3.0", "Berrucomons", "f/f4/2909_vallon_moy_res.jpg"],
-  ["Vallée de Gavarnie", "Pyrenees National Park, France", 4493, 2995, "CC BY-SA 4.0", "Moahim", "3/3b/2019_-_Parc_national_des_Pyrenees_-_Vall%C3%A9e_de_Gavarnie.jpg"],
-  ["Gorges du Tarn", "Roc des Hourtous, France", 4288, 2848, "CC BY-SA 3.0", "Myrabella", "5/54/01_Gorges_du_Tarn_Roc_des_Hourtous.jpg"],
-  ["Calanques of Piana", "Corsica, France", 4032, 2636, "CC BY-SA 3.0", "Myrabella", "0/01/01_Calanche_Piana.jpg"],
-  ["Zhangjiajie peaks", "Wulingyuan, Hunan, China", 13206, 6676, "CC BY-SA 4.0", "chensiyuan", "6/62/1_zhangjiajie_huangshizhai_wulingyuan_panorama_2012.jpg"],
-  ["Lake Louise", "Banff, Canada", 14102, 7912, "CC BY-SA 4.0", "Chensiyuan", "6/6c/1_lake_louise_pano_2019.jpg"],
-  ["Highland loch at sunrise", "Beinn Dorain, Scotland", 5090, 2962, "CC BY-SA 4.0", "Michal Klajban", "3/3f/A_small_loch_in_the_saddle_between_Beinn_an_Dothaidh_and_Beinn_Dorain%2C_Scotland_01.jpg"],
-  ["Almsee", "Upper Austria", 4987, 3325, "CC BY-SA 4.0", "Isiwal", "7/7d/Almsee_Nordbucht-4224.jpg"],
-  ["Stromboli volcano", "Aeolian Islands, Italy", 5000, 2700, "CC BY-SA 4.0", "Carsten Steger", "e/e0/Aerial_image_of_Stromboli_%28view_from_the_northeast%29.jpg"],
-  ["Tennfjorden in autumn", "Hinnøya, Norway", 3600, 2398, "CC BY-SA 3.0", "Ximonic (Simo Räsänen)", "2/27/Afternoon_at_Tennfjorden%2C_Raftsundet%2C_Hinn%C3%B8ya%2C_Norway%2C_2015_September_%2802%29.jpg"],
-  ["Babia Góra above the clouds", "Beskids, Poland", 5253, 3507, "CC BY-SA 4.0", "Jakub Hałun", "f/f8/Babia_G%C3%B3ra%2C_20230304_0651_3162.jpg"],
-  ["Beskid Sądecki in winter", "Poland", 4108, 2739, "CC BY-SA 4.0", "Pudelek", "5/5f/Beskid_S%C4%85decki_in_winter_2016_05.jpg"],
-  ["Blue Lake", "Aoraki / Mount Cook NP, New Zealand", 4155, 2875, "CC BY-SA 4.0", "Krzysztof Golik", "6/63/Blue_Lake_in_Mount_Cook_National_Park.jpg"],
-  ["Dzükou Valley", "Manipur–Nagaland, India", 4499, 2530, "CC BY-SA 4.0", "Samudra Bikash Hazarika / UnpetitproleX", "4/44/Breathtaking_beauty_of_Dzukou_Valley_in_Manipur-Nagaland_border_%28edit%29.jpg"],
-  ["Lag da Breil", "Graubünden, Switzerland", 5184, 2916, "CC BY-SA 4.0", "Dominicus Johannes Bergsma", "a/a6/Breil-Brigels%2C_Lag_da_Breil-_Flem._23-09-2022._%28d.j.b%29_04.jpg"],
-  ["Breiðamerkurjökull glacier", "Iceland", 6056, 4016, "CC BY 4.0", "Jakub Hałun", "7/70/Brei%C3%B0amerkurj%C3%B6kull_glacier%2C_Iceland%2C_20240719_1427_2618.jpg"],
-  ["Cliff Lake", "Lassen Volcanic NP, California", 5481, 3915, "CC BY-SA 4.0", "Frank Schulenburg", "3/30/Cliff_Lake%2C_Lassen_Volcanic_National_Park-8179.jpg"],
-  ["Milicz Ponds", "Barycz Valley, Poland", 6016, 4016, "CC BY-SA 3.0 pl", "Bartosz Dworski", "2/26/Dolina_Baryczy_1.jpg"],
-  ["Lake Sils", "Engadin, Switzerland", 4221, 2803, "CC BY-SA 3.0", "Hansueli Krapf", "9/99/2011-08-01_10-31-42_Switzerland_Segl-Maria.jpg"],
-  ["Heathland pond", "Drents-Friese Wold, Netherlands", 4824, 3260, "CC BY-SA 4.0", "Agnes Monkelbaan", "c/c0/Aekingerzand_Nationaal_Park_Drents-Friese_Wold._11-08-2025._%28actm.%29_09.jpg"],
-  ["Franconian hills from Ansberg", "Bavaria, Germany", 5184, 3888, "CC BY-SA 4.0", "Ermell", "d/db/Ansberg_Blickrichtung_S%C3%BCden_120324.jpg"]
+  ["2015 Swaledale from Kisdon Hill.jpg", 4608, 3072, "CC BY-SA 3.0", "Kreuzschnabel", "Yorkshire Dales, England", "meadow", 0],
+  ["2909 vallon moy res.jpg", 3000, 1732, "CC BY-SA 3.0", "Berrucomons", "Valgaudemar, French Alps", "mountain", 0],
+  ["2019 - Parc national des Pyrenees - Vallée de Gavarnie.jpg", 4493, 2995, "CC BY-SA 4.0", "Moahim", "Gavarnie, Pyrenees, France", "mountain", 0],
+  ["01 Gorges du Tarn Roc des Hourtous.jpg", 4288, 2848, "CC BY-SA 3.0", "Myrabella", "Gorges du Tarn, France", "canyon", 0],
+  ["01 Calanche Piana.jpg", 4032, 2636, "CC BY-SA 3.0", "Myrabella", "Calanques of Piana, Corsica", "coast", 0],
+  ["1 zhangjiajie huangshizhai wulingyuan panorama 2012.jpg", 13206, 6676, "CC BY-SA 4.0", "chensiyuan", "Zhangjiajie, China", "mountain", 0],
+  ["1 lake louise pano 2019.jpg", 14102, 7912, "CC BY-SA 4.0", "Chensiyuan", "Lake Louise, Canada", "lake", 0],
+  ["A small loch in the saddle between Beinn an Dothaidh and Beinn Dorain, Scotland 01.jpg", 5090, 2962, "CC BY-SA 4.0", "Michal Klajban", "Beinn Dorain, Scotland", "lake", 0],
+  ["Almsee Nordbucht-4224.jpg", 4987, 3325, "CC BY-SA 4.0", "Isiwal", "Almsee, Austria", "lake", 0],
+  ["Aerial image of Stromboli (view from the northeast).jpg", 5000, 2700, "CC BY-SA 4.0", "Carsten Steger", "Stromboli, Italy", "volcano", 0],
+  ["Afternoon at Tennfjorden, Raftsundet, Hinnøya, Norway, 2015 September (02).jpg", 3600, 2398, "CC BY-SA 3.0", "Ximonic (Simo Räsänen)", "Tennfjorden, Norway", "coast", 0],
+  ["Babia Góra, 20230304 0651 3162.jpg", 5253, 3507, "CC BY-SA 4.0", "Jakub Hałun", "Babia Góra, Poland", "mountain", 0],
+  ["Beskid Sądecki in winter 2016 05.jpg", 4108, 2739, "CC BY-SA 4.0", "Pudelek", "Beskid Sądecki, Poland", "mountain", 0],
+  ["Blue Lake in Mount Cook National Park.jpg", 4155, 2875, "CC BY-SA 4.0", "Krzysztof Golik", "Mount Cook NP, New Zealand", "lake", 0],
+  ["Breathtaking beauty of Dzukou Valley in Manipur-Nagaland border (edit).jpg", 4499, 2530, "CC BY-SA 4.0", "Samudra Bikash Hazarika", "Dzükou Valley, India", "meadow", 0],
+  ["Breil-Brigels, Lag da Breil- Flem. 23-09-2022. (d.j.b) 04.jpg", 5184, 2916, "CC BY-SA 4.0", "Dominicus Johannes Bergsma", "Lag da Breil, Switzerland", "lake", 0],
+  ["Breiðamerkurjökull glacier, Iceland, 20240719 1427 2618.jpg", 6056, 4016, "CC BY 4.0", "Jakub Hałun", "Breiðamerkurjökull, Iceland", "glacier", 0],
+  ["Cliff Lake, Lassen Volcanic National Park-8179.jpg", 5481, 3915, "CC BY-SA 4.0", "Frank Schulenburg", "Lassen Volcanic NP, USA", "lake", 0],
+  ["Dolina Baryczy 1.jpg", 6016, 4016, "CC BY-SA 3.0 pl", "Bartosz Dworski", "Barycz Valley, Poland", "lake", 0],
+  ["2011-08-01 10-31-42 Switzerland Segl-Maria.jpg", 4221, 2803, "CC BY-SA 3.0", "Hansueli Krapf", "Lake Sils, Switzerland", "lake", 0],
+  ["Aekingerzand Nationaal Park Drents-Friese Wold. 11-08-2025. (actm.) 09.jpg", 4824, 3260, "CC BY-SA 4.0", "Agnes Monkelbaan", "Drents-Friese Wold, Netherlands", "lake", 0],
+  ["Ansberg Blickrichtung Süden 120324.jpg", 5184, 3888, "CC BY-SA 4.0", "Ermell", "Upper Franconia, Germany", "meadow", 0],
+
+  ["Bieszczady - sunrise from Chatka Puchatka (2).jpg", 3187, 2304, "CC BY-SA 4.0", "Pudelek", "Bieszczady, Poland", "mountain", 1],
+  ["Glen Coe Rainbow.jpg", 4801, 2701, "CC BY-SA 4.0", "Colin", "Glen Coe, Scotland", "mountain", 1],
+  ["Himalayas, Nepal.jpg", 4028, 2687, "CC BY 4.0", "Vyacheslav Argenberg", "Himalayas, Nepal", "mountain", 1],
+  ["Caldera Las Cañadas mit Roques de García und TF-21.jpg", 5426, 3615, "CC BY-SA 3.0 de", "Thomas Wolf", "Las Cañadas, Tenerife", "volcano", 1],
+  ["Latzfonser Kreuz mit Dolomiten.jpg", 7274, 3796, "CC BY-SA 4.0", "Jörg Braukmann", "Dolomites, Italy", "mountain", 1],
+  ["Mount Ida chain Messara plain from Phaistos Crete Greece.jpg", 4479, 2730, "CC0", "Jebulon", "Mount Ida, Crete", "mountain", 1],
+  ["Mitterbach Gemeindealpe Panorama West 01.JPG", 5801, 3867, "CC BY-SA 4.0", "Uoaei1", "Gemeindealpe, Austria", "mountain", 1],
+  ["Hverarönd July 2014.JPG", 5916, 3508, "CC BY-SA 4.0", "Martin Falbisoner", "Hverarönd, Iceland", "volcano", 1],
+  ["Le Ngauruhoe et le Ruapehu vus du sommet du Tongariro.jpg", 5060, 3373, "CC BY 3.0", "Eusebius", "Tongariro, New Zealand", "volcano", 1],
+  ["Obersaxen Mundaun, 28-09-2025. (actm.) 07.jpg", 5184, 3030, "CC BY-SA 4.0", "Agnes Monkelbaan", "Obersaxen, Switzerland", "mountain", 1],
+  ["Gullfoss, Suðurland, Islandia, 2014-08-16, DD 123.JPG", 5390, 3329, "CC BY-SA 4.0", "Diego Delso", "Gullfoss, Iceland", "waterfall", 1],
+  ["Bergtocht van Gimillan (1805m.) naar Colle Tsa Sètse in Cogne Valley (Italië). Waterval boven Gimillan gedeeltelijk in de mist 03.jpg", 5062, 2724, "CC BY-SA 4.0", "Dominicus Johannes Bergsma", "Cogne Valley, Italy", "waterfall", 1],
+  ["Kuang Si Falls and its emerald water pools in Luang Prabang province Laos.jpg", 6520, 4347, "CC BY-SA 4.0", "Basile Morin", "Kuang Si Falls, Laos", "waterfall", 1],
+  ["Mallnitz Seebachtal Wasserfälle 02.jpg", 6738, 4116, "CC BY-SA 4.0", "Uoaei1", "Seebachtal, Austria", "waterfall", 1],
+  ["Front view of a stream with a tree as vanishing point, mountains and mist in the countryside of Vang Vieng.jpg", 6628, 4143, "CC BY-SA 4.0", "Basile Morin", "Vang Vieng, Laos", "river", 1],
+  ["Lac de Roy 10.jpg", 10587, 6453, "CC BY-SA 4.0", "Krzysztof Golik", "Lac de Roy, France", "lake", 1],
+  ["Laguna Honda, Bolivia, 2016-02-03, DD 34.JPG", 8688, 5792, "CC BY-SA 4.0", "Diego Delso", "Laguna Honda, Bolivia", "lake", 1],
+  ["Kleinarl Jägersee 20180209.jpg", 5402, 3601, "CC BY-SA 4.0", "Uoaei1", "Jägersee, Austria", "lake", 1],
+  ["Panixersee (Lag da Pigniu) boven Andiast. 26-09-2025. (d.j.b.) 09.jpg", 5184, 3456, "CC BY-SA 4.0", "Dominicus Johannes Bergsma", "Panixersee, Switzerland", "lake", 1],
+  ["Aguarales de Valpalmas, Zaragoza, España, 2015-01-06, DD 26.JPG", 5623, 3290, "CC BY-SA 4.0", "Diego Delso", "Valpalmas, Spain", "canyon", 1],
+  ["Anfiteatro, Valle de la Luna, San Pedro de Atacama, Chile, 2016-02-01, DD 149.JPG", 8688, 4379, "CC BY-SA 4.0", "Diego Delso", "Valle de la Luna, Chile", "desert", 1],
+  ["Cañón Silfra, Parque Nacional de Þingvellir, Suðurland, Islandia, 2014-08-16, DD 055.JPG", 5616, 3321, "CC BY-SA 4.0", "Diego Delso", "Þingvellir, Iceland", "canyon", 1],
+  ["Grose Valley, NSW, Australia - April 2013.jpg", 10944, 6355, "CC BY-SA 3.0", "Diliff", "Grose Valley, Australia", "canyon", 1],
+  ["Berdorf (LU), Hohllay -- 2015 -- 6097-101.jpg", 5495, 3669, "CC BY-SA 4.0", "Dietmar Rabich", "Berdorf, Luxembourg", "canyon", 1],
+  ["Dead Vlei, Sossusvlei, Namibia, 2018-08-06, DD 086.jpg", 8078, 5399, "CC BY-SA 4.0", "Diego Delso", "Dead Vlei, Namibia", "desert", 1],
+  ["Dune de sable au parc Culturel De l'Ahaggar crop.jpg", 4039, 2272, "CC BY-SA 3.0", "Hamza-sia, Julian Herzog", "Ahaggar, Algeria", "desert", 1],
+  ["Araucárias ao fundo Parque Nacional da Serra da Bocaina - denoise.jpg", 4288, 2848, "CC BY-SA 3.0", "Heris Luiz Cordeiro Rocha", "Serra da Bocaina, Brazil", "forest", 1],
+  ["Bergtocht van Vens naar Bettex in Valle d'Aosta (Italië). Bomen langs bergpad in dichte mist 04.jpg", 5184, 3456, "CC BY-SA 4.0", "Dominicus Johannes Bergsma", "Valle d'Aosta, Italy", "forest", 1],
+  ["Fiordo de Geiranger desde Flydalsjuvet, Noruega, 2019-09-07, DD 59.jpg", 7580, 5064, "CC BY-SA 4.0", "Diego Delso", "Geirangerfjord, Norway", "coast", 1],
+  ["Murlough bay (48770060832).jpg", 5823, 3869, "CC0", "Salvatore Gerace", "Murlough Bay, Northern Ireland", "coast", 1],
+  ["Mount Lorette panorama.jpg", 6404, 4000, "CC BY-SA 2.5 ca", "The Cosmonaut", "Mount Lorette, Canada", "mountain", 1],
+  ["Mt. Shasta - Weed, California.jpg", 5720, 3225, "CC BY 2.0", "Janusz Sobolewski", "Mount Shasta, USA", "mountain", 1],
+  ["Rainier Aerial West Close Washington Mar23 R16 07149.jpg", 5472, 3648, "CC BY-SA 4.0", "Timothy A. Gonsalves", "Mount Rainier, USA", "mountain", 1],
+  ["Mountain Peak, Alaska (1999).jpg", 4065, 2615, "CC BY-SA 4.0", "Godot13", "Alaska, USA", "mountain", 1],
+  ["Kilimanjaro from Amboseli.jpg", 3043, 2036, "CC BY-SA 4.0", "Sergey Pesterev", "Kilimanjaro, Kenya", "mountain", 1],
+  ["Verkhoyansk Range, Republic of Sakha (Yakutia), Russia - 2019.jpg", 4894, 3229, "CC BY-SA 3.0", "Ilya Varlamov", "Verkhoyansk Range, Russia", "mountain", 1],
+  ["Scuol-Motta Naluns, 11-10-2024. (actm.) 26.jpg", 4989, 3326, "CC BY-SA 4.0", "Agnes Monkelbaan", "Scuol, Switzerland", "mountain", 1],
+  ["Sitno nov 2023.jpg", 7739, 5162, "CC BY-SA 4.0", "Michalsmr", "Sitno, Slovakia", "mountain", 1],
+  ["Winter in Tatry Mountains - Poland.jpg", 7952, 4473, "CC BY 4.0", "Radek Kucharski", "Tatra Mountains, Poland", "mountain", 1],
+  ["Pāhoehoe lava meets Pacific.jpg", 2824, 1772, "CC BY-SA 3.0", "Brocken Inaglory", "Hawaii, USA", "coast", 1],
+  ["Gentau Pic du Midi Ossau.jpg", 4154, 2717, "CC BY-SA 3.0", "Myrabella", "Pic du Midi d'Ossau, France", "mountain", 1],
+  ["Pic du Neouvielle (19).jpg", 6798, 4580, "CC BY 4.0", "Tournasol7", "Pic du Néouvielle, France", "mountain", 1],
+  ["Hochries, Alpes del Chiemgau, Alemania, 2024-10-19, DD 34-36 HDR.jpg", 8340, 4503, "CC BY-SA 4.0", "Diego Delso", "Chiemgau Alps, Germany", "mountain", 1],
+  ["Dornbirn First Mörzelspitze.jpg", 5000, 2976, "CC BY-SA 4.0", "Herbert Heim", "Mörzelspitze, Austria", "mountain", 1],
+  ["Nogueira valley view from Balcões, São Roque do Faial, Santana, Madeira, 2023 May.jpg", 5250, 3055, "CC BY-SA 4.0", "Ximonic (Simo Räsänen)", "Madeira, Portugal", "mountain", 1],
+  ["Silver Lake Mammoth September 2016 001.jpg", 4320, 2880, "CC BY-SA 4.0", "King of Hearts", "Mammoth Lakes, USA", "lake", 1],
+  ["Lake Mystery, Canterbury, New Zealand 05.jpg", 5472, 3078, "CC BY-SA 4.0", "Michal Klajban", "Lake Mystery, New Zealand", "lake", 1],
+  ["Stuor Dáhtá lake along the Kungsleden trail during golden hour in Kvikkjokk-Kabla fjällurskog (DSCF2557).jpg", 4364, 2558, "CC BY 4.0", "Trougnouf (Benoit Brummer)", "Kungsleden, Sweden", "lake", 1],
+  ["Spiti River Right Bank Vista Himachal Jun18 D72 7645.jpg", 6000, 4000, "CC BY-SA 4.0", "Timothy A. Gonsalves", "Spiti River, India", "river", 1],
+  ["Glacier de Mont-de-Lans - France - 2020.jpg", 5998, 3374, "CC BY 2.0", "Radek Kucharski", "Mont-de-Lans, France", "glacier", 1],
+  ["View of the glacier of Öræfajökull volcano in Hornafjörður municipality, Iceland, 20240719 1738 2793.jpg", 5728, 3148, "CC BY 4.0", "Jakub Hałun", "Öræfajökull, Iceland", "glacier", 1],
+  ["Teide von Nordosten (Zuschnitt 1).jpg", 9308, 5185, "CC BY-SA 3.0 de", "Thomas Wolf", "Teide, Tenerife", "volcano", 1],
+  ["Batok, view from Bromo volcano, Java, Indonesia, 20220820 0539 9409.jpg", 5648, 3770, "CC BY-SA 4.0", "Jakub Hałun", "Bromo, Java, Indonesia", "volcano", 1],
+  ["Timanfaya- Lanzarote- Illas Canarias- Spain-T20.jpg", 5523, 3096, "CC BY-SA 3.0", "Luis Miguel Bugallo Sánchez", "Timanfaya, Lanzarote", "volcano", 1],
+  ["Three Volcanoes-ElizovskyDistrict-Russia.jpg", 5760, 3840, "CC BY-SA 4.0", "Козинцев", "Kamchatka, Russia", "volcano", 1],
+  ["Lower Antelope Canyon November 2018 006.jpg", 6016, 4016, "CC BY-SA 4.0", "King of Hearts", "Antelope Canyon, USA", "canyon", 1],
+  ["Chara Sands before it rains - Kalarsky District, Zabaykalsky Krai, Siberia.jpg", 8256, 5522, "CC BY-SA 4.0", "Ellebedeva", "Chara Sands, Siberia", "desert", 1],
+  ["Meadow in the Smoky Mountains (41665h).jpg", 3883, 2659, "CC BY-SA 4.0", "Rhododendrites", "Great Smoky Mountains, USA", "meadow", 1],
+  ["Golden hour at bekol savannah.jpg", 2500, 1667, "CC BY-SA 4.0", "Candra Firmansyah", "Bekol savannah, Indonesia", "meadow", 1],
+  ["Mallnitz Stappitzer See Ost 05.jpg", 5316, 3544, "CC BY-SA 4.0", "Uoaei1", "Stappitzer See, Austria", "lake", 1],
+  ["Aurora amazônica no Lago do Cuniã.jpg", 5205, 3031, "CC BY-SA 4.0", "RodrigoErse", "Lago do Cuniã, Brazil", "lake", 1],
+  ["Evening on Kathleen Lake.jpg", 4928, 3264, "CC BY-SA 4.0", "Jakub Fryš", "Kathleen Lake, Canada", "lake", 1],
+  ["Foggy Reflections - Loch Tummel.jpg", 8175, 5450, "CC BY-SA 4.0", "Eric Kilby", "Loch Tummel, Scotland", "lake", 1],
+  ["Lac d'Espingo (6).jpg", 7338, 4584, "CC BY 4.0", "Tournasol7", "Lac d'Espingo, France", "lake", 1],
+  ["Lago Fallère, Valle d'Aosta (2415m) 002.jpg", 5060, 3299, "CC BY-SA 4.0", "Agnes Monkelbaan", "Lago Fallère, Italy", "lake", 1],
+  ["Lake Gosaikunda.jpg", 7360, 4912, "CC BY-SA 4.0", "Sergey Pesterev", "Gosaikunda, Nepal", "lake", 1],
+  ["Lake Lesina at sunset.jpg", 5472, 3648, "CC BY-SA 4.0", "Albus65", "Lake Lesina, Italy", "lake", 1],
+  ["Lake Vuoksa 1.jpg", 3888, 2592, "CC BY-SA 3.0", "Dmitry A. Mottl", "Lake Vuoksa, Russia", "lake", 1],
+  ["Lake Shkopeti, Albania.jpg", 3600, 2400, "CC BY-SA 4.0", "Pudelek", "Lake Shkopeti, Albania", "lake", 1],
+  ["Mono Lake South Tufa August 2013 012.jpg", 4740, 3160, "CC BY-SA 3.0", "King of Hearts", "Mono Lake, USA", "lake", 1],
+  ["Mount Shasta, Lake Siskiyou, SW view.jpg", 5806, 3503, "CC BY-SA 4.0", "Radomianin", "Lake Siskiyou, USA", "volcano", 1],
+  ["Kirkjufell, Iceland, 20240714 1631 0713.jpg", 5740, 3820, "CC BY 4.0", "Jakub Hałun", "Kirkjufell, Iceland", "mountain", 1],
+  ["Yosemite Falls from trail, Yosemite NP, CA, US - Diliff.jpg", 8578, 4715, "CC BY-SA 3.0", "Diliff", "Yosemite Falls, USA", "waterfall", 1],
+  ["Cataratas Victoria, Zambia-Zimbabue, 2018-07-27, DD 05.jpg", 6820, 3891, "CC BY-SA 4.0", "Diego Delso", "Victoria Falls, Zambia/Zimbabwe", "waterfall", 1],
+  ["Goðafoss July 2014.JPG", 5557, 3261, "CC BY-SA 4.0", "Martin Falbisoner", "Goðafoss, Iceland", "waterfall", 1],
+  ["Montmorency waterfall, Québec, Québec.jpg", 13524, 7022, "CC BY-SA 4.0", "Wilfredo Rodríguez", "Montmorency Falls, Canada", "waterfall", 1],
+  ["Munnar-Pothupara Waterfalls-WUS07067.jpg", 5943, 3962, "CC BY-SA 4.0", "Rainer Halama", "Munnar, India", "waterfall", 1],
+  ["Beech Forest (AU), Great Otway National Park, Beauchamp Falls -- 2019 -- 1271.jpg", 6508, 4339, "CC BY-SA 4.0", "Dietmar Rabich", "Great Otway NP, Australia", "waterfall", 1],
+  ["Ars river in Aulus-les-Bains (5).jpg", 4808, 2460, "CC BY 4.0", "Tournasol7", "Aulus-les-Bains, France", "river", 1],
+  ["Yellowstone National Park (WY, USA), Firehole River, Abflusskanal des Excelsior Geysirs -- 2022 -- 2572-4.jpg", 6719, 4479, "CC BY-SA 4.0", "Dietmar Rabich", "Yellowstone, USA", "river", 1],
+  ["Tsarap Upstream Phuktal Zanskar Oct22 R16 06699.jpg", 5472, 3648, "CC BY-SA 4.0", "Timothy A. Gonsalves", "Zanskar, India", "river", 1],
+  ["RybnoeDistrict 06-13 Konstantinovo Oka River 01.jpg", 4836, 3016, "CC BY-SA 3.0", "A.Savin", "Oka River, Russia", "river", 1],
+  ["Skjálfandafljót at Route 1.jpg", 5760, 3840, "CC BY-SA 4.0", "Villy Fink Isaksen", "Skjálfandafljót, Iceland", "river", 1],
+  ["Arches Fingers IMG 0058 3.jpg", 4500, 3000, "CC BY-SA 4.0", "Betty Wills (Atsme)", "Arches NP, USA", "desert", 1],
+  ["Balanced Rock sunset.jpg", 10776, 5973, "CC BY-SA 3.0", "Thomas Wolf", "Arches NP, USA", "desert", 1],
+  ["Landscape Arch Utah.jpg", 15242, 8347, "CC BY-SA 3.0", "Thomas Wolf", "Arches NP, USA", "desert", 1],
+  ["Inspiration Point Bryce Canyon November 2018 panorama.jpg", 10000, 6000, "CC BY-SA 4.0", "King of Hearts", "Bryce Canyon, USA", "canyon", 1],
+  ["Sunrise Point Bryce Canyon November 2018 002.jpg", 5040, 3600, "CC BY-SA 4.0", "King of Hearts", "Bryce Canyon, USA", "canyon", 1],
+  ["Glaciar Margerie, Parque Nacional Bahía del Glaciar, Alaska, Estados Unidos, 2017-08-19, DD 33.jpg", 4192, 2306, "CC BY-SA 4.0", "Diego Delso", "Glacier Bay, Alaska", "glacier", 1],
+  ["Mesquite Sand Dunes in Death Valley.jpg", 2222, 1481, "CC BY-SA 3.0", "Brocken Inaglory", "Death Valley, USA", "desert", 1],
+  ["Zabriskie Point Death Valley December 2013 002.jpg", 4928, 3264, "CC BY-SA 3.0", "King of Hearts", "Death Valley, USA", "desert", 1],
+  ["Joschua Tree National Park Rock formation near Barker Dam 2013.jpg", 4849, 3003, "CC BY-SA 3.0", "Tuxyso", "Joshua Tree NP, USA", "desert", 1],
+  ["Joshua Tree National Park 2013.jpg", 4928, 3026, "CC BY-SA 3.0", "Tuxyso", "Joshua Tree NP, USA", "desert", 1],
+  ["Joshua Tree Park approaching thunderstorm 02 2013.jpg", 4780, 2662, "CC BY-SA 3.0", "Tuxyso", "Joshua Tree NP, USA", "desert", 1],
+  ["Great Sand Dunes NP 1.jpg", 4368, 2912, "CC BY-SA 3.0", "Daniel Schwen", "Great Sand Dunes, USA", "desert", 1],
+  ["Forrest Gump Point Monument Valley November 2018 001.jpg", 6000, 3750, "CC BY-SA 4.0", "King of Hearts", "Monument Valley, USA", "desert", 1],
+  ["Upper Antelope Canyon 03 2013.jpg", 4682, 3249, "CC BY-SA 3.0", "Tuxyso", "Antelope Canyon, USA", "canyon", 1],
+  ["Mesa Arch Canyonlands sunrise.jpg", 8648, 5114, "CC BY-SA 3.0", "Thomas Wolf", "Canyonlands NP, USA", "canyon", 1],
+  ["Pahoeoe fountain edit2.jpg", 2400, 1600, "Public domain", "J.D. Griggs", "Hawaii Volcanoes NP, USA", "volcano", 1],
+  ["Pāhoehoe Lava flow.JPG", 3888, 2592, "CC BY-SA 3.0", "Brocken Inaglory", "Hawaii Volcanoes NP, USA", "volcano", 1]
 ];
-const grid = document.getElementById('grid');
-P.forEach(([title, place, w, h, lic, artist, path], i) => {
-  const file = path.split('/').pop();
-  const orig = 'https://upload.wikimedia.org/wikipedia/commons/' + path;
-  const thumb = 'https://upload.wikimedia.org/wikipedia/commons/thumb/' + path + '/1280px-' + file;
-  const page = 'https://commons.wikimedia.org/wiki/File:' + file;
-  const tier = w >= 4000 ? '4K+: great for 1000–3000 pieces' : 'Full HD+: best up to about 1000 pieces';
-  const c = document.createElement('div');
-  c.className = 'card';
-  c.innerHTML = `<a class="img" href="${orig}" target="_blank" rel="noopener"><img loading="lazy" src="${thumb}" alt=""></a>
-    <div class="meta"><b><span class="n">${i + 1}.</span></b><span></span>
-    <span>${w} × ${h} px · ${lic} · <a href="${page}" target="_blank" rel="noopener">source</a></span>
-    <span class="tag">${tier}</span></div>`;
-  c.querySelector('b').append(title);
-  c.querySelector('.meta > span').textContent = place + ' · by ' + artist;
-  c.querySelector('img').alt = title + ', ' + place;
-  grid.append(c);
-});
+
+const FP = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+const LABEL = { all: 'All', new: 'New (100)', mountain: 'Mountains', lake: 'Lakes', waterfall: 'Waterfalls', river: 'Rivers', forest: 'Forests', meadow: 'Meadows and hills', coast: 'Coasts and fjords', glacier: 'Glaciers', volcano: 'Volcanoes', canyon: 'Canyons', desert: 'Deserts' };
+let filter = 'all';
+
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  P.forEach(([t, w, h, lic, by, place, kind, isNew], i) => {
+    if (filter === 'new' ? !isNew : filter !== 'all' && kind !== filter) return;
+    const enc = encodeURIComponent(t);
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.innerHTML = `<a class="img" href="${FP + enc}" target="_blank" rel="noopener"><img loading="lazy" src="${FP + enc}?width=800" alt=""></a>
+      <div class="meta"><b><span class="n">${i + 1}.</span></b><span class="who"></span>
+      <span>${w} × ${h} px · ${lic} · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(t.replace(/ /g, '_'))}" target="_blank" rel="noopener">source</a></span>
+      <span class="tag">${w >= 4000 ? '4K+: great for 1000–3000 pieces' : 'Full HD+: best up to about 1000 pieces'}</span></div>`;
+    if (isNew) { const b = document.createElement('div'); b.className = 'new'; b.textContent = 'NEW'; c.append(b); }
+    c.querySelector('b').append(place);
+    c.querySelector('.who').textContent = LABEL[kind] + ' · by ' + by;
+    c.querySelector('img').alt = place;
+    grid.append(c);
+  });
+}
+
+const chips = document.getElementById('chips');
+for (const k of Object.keys(LABEL)) {
+  if (k !== 'all' && k !== 'new' && !P.some(p => p[6] === k)) continue;
+  const b = document.createElement('button');
+  b.textContent = LABEL[k] + (k !== 'all' && k !== 'new' ? ` (${P.filter(p => p[6] === k).length})` : '');
+  b.className = k === filter ? 'on' : '';
+  b.onclick = () => { filter = k; chips.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+  chips.append(b);
+}
+render();
 </script>
 </body>
 </html>
