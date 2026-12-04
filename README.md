@@ -31,7 +31,11 @@ Note: browsers only allow installing and offline use over `https://` or `localho
 - Tools: zoom and pan (mouse wheel, trackpad, pinch), **Edges** (show edge pieces only), **Sort** (edge pieces nearest the board), **Ghost** (faint picture on the board), **Box** (box-cover picture), table colours, full screen.
 - Progress auto-saves, so you can continue any puzzle later. There is also a timer and a completion celebration.
 
-Keyboard shortcuts: `+`/`-` zoom, `F` fit, `E` edges, `T` sort, `G` ghost, `P` box picture.
+- Pieces that click into place flash and sparkle, with a click sound (a soft chime when they lock onto the board). Sound can be muted.
+
+Keyboard shortcuts: `+`/`-` zoom, `F` fit, `E` edges, `T` sort, `G` ghost, `P` box picture, `M` sound on/off.
+
+`tools/photo-picks.html` is a gallery of free-licensed natural landscape photos (Wikimedia Commons featured pictures) with attribution details.
 
 ## Files
 | File | Purpose |

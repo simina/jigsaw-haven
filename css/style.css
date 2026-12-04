@@ -75,6 +75,9 @@ main { padding: 12px clamp(16px, 4vw, 48px) calc(40px + var(--safe-bottom)); }
 .tb.on { background: var(--accent); color: var(--accent-ink); }
 .tb svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .tb span { font-size: 13px; }
+#btnSound .mute { display: none; }
+#btnSound.off .mute { display: inline; }
+#btnSound.off .wave { display: none; }
 .stage { position: relative; flex: 1; overflow: hidden;
   background-image: radial-gradient(ellipse at center, rgba(255,255,255,.07), rgba(0,0,0,.28)); }
 #board { position: absolute; inset: 0; touch-action: none; display: block; }

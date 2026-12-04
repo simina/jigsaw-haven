@@ -71,6 +71,7 @@
       this.pointers = new Map();
       this.drag = null; this.pan = null; this.pinch = null;
       this.tweens = null;
+      this.fx = [];
       this.hitCtx = document.createElement('canvas').getContext('2d');
       this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       this._listeners = [];
@@ -406,6 +407,62 @@
           ctx.drawImage(p.sprite, p.x - pad, p.y - pad, pw + 2 * pad, ph + 2 * pad);
         }
       }
+      if (this.fx.length) this.renderFx(ctx);
+    }
+
+    /* ---------- snap effects ---------- */
+
+    addFx(pieces, kind) {
+      const list = pieces.length > 60 ? pieces.slice(-60) : pieces.slice();
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const p of list) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + this.pw); y1 = Math.max(y1, p.y + this.ph); }
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const sparks = [];
+      const n = kind === 'place' ? 16 : 9;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+        const v = this.sz * (0.9 + Math.random() * 0.9);
+        sparks.push({ a, v, r: this.sz * (0.04 + Math.random() * 0.04) });
+      }
+      this.fx.push({ pieces: list, kind, t0: performance.now(), cx, cy, sparks, dur: kind === 'place' ? 650 : 480 });
+      this.requestRender();
+    }
+
+    renderFx(ctx) {
+      const now = performance.now();
+      this.fx = this.fx.filter(f => now - f.t0 < f.dur);
+      const gold = 'rgba(255,214,102,';
+      for (const f of this.fx) {
+        const k = (now - f.t0) / f.dur, e = 1 - k;
+        for (const p of f.pieces) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          // brief bright flash over the piece
+          ctx.fillStyle = `rgba(255,255,240,${0.45 * e * e})`;
+          ctx.fill(p.path);
+          // glowing outline that widens and fades
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = gold + (0.9 * e) + ')';
+          ctx.lineWidth = this.sz * (0.03 + 0.09 * k);
+          ctx.stroke(p.path);
+          ctx.restore();
+        }
+        // sparkles flying outwards
+        const d = Math.sqrt(k);
+        for (const s of f.sparks) {
+          const x = f.cx + Math.cos(s.a) * s.v * d * (f.kind === 'place' ? 1.4 : 1);
+          const y = f.cy + Math.sin(s.a) * s.v * d * (f.kind === 'place' ? 1.4 : 1);
+          const r = s.r * (1 - k * 0.6);
+          ctx.fillStyle = gold + e + ')';
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4, rr = i % 2 ? r * 0.35 : r * 1.6;
+            ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+          }
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      if (this.fx.length) this.requestRender();
     }
 
     /* ---------- interaction ---------- */
@@ -561,9 +618,12 @@
       }
       const p0 = g.pieces[0];
       if (Math.abs(p0.x - p0.col * this.pw) < tol && Math.abs(p0.y - p0.row * this.ph) < tol) {
+        const pieces = g.pieces.slice();
         this.place(g);
+        this.addFx(pieces, 'place');
         this.opts.sound && this.opts.sound('place');
       } else if (joined) {
+        this.addFx(g.pieces, 'join');
         this.opts.sound && this.opts.sound('join');
       }
     }

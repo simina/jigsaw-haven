@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natural landscape photo picks</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #15201c; color: #f3efe6; }
+  header { padding: 24px 32px 8px; }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; }
+  header p { margin: 0; color: #a9b8b0; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; padding: 20px 32px 40px; }
+  .card { background: #1f2d28; border-radius: 12px; overflow: hidden; }
+  .card a.img { display: block; aspect-ratio: 1.5; background: #22332d; }
+  .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .meta { padding: 10px 14px 14px; font-size: 13px; }
+  .meta b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .meta .n { color: #f4b740; margin-right: 6px; }
+  .meta span { color: #a9b8b0; display: block; }
+  .tag { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: #2c3e27; color: #bfe0a8; font-size: 12px; }
+  .meta a { color: #8cc8ff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Natural landscape photo picks</h1>
+  <p>Wikimedia Commons featured pictures. All free-licensed and at least Full HD (most are 4K+). Click a photo for the full-size original.</p>
+</header>
+<div class="grid" id="grid"></div>
+<script>
+const P = [
+  ["Swaledale from Kisdon Hill", "Yorkshire Dales, England", 4608, 3072, "CC BY-SA 3.0", "Kreuzschnabel", "1/13/2015_Swaledale_from_Kisdon_Hill.jpg"],
+  ["Haute Séveraisse valley", "Valgaudemar, French Alps", 3000, 1732, "CC BY-SA 3.0", "Berrucomons", "f/f4/2909_vallon_moy_res.jpg"],
+  ["Vallée de Gavarnie", "Pyrenees National Park, France", 4493, 2995, "CC BY-SA 4.0", "Moahim", "3/3b/2019_-_Parc_national_des_Pyrenees_-_Vall%C3%A9e_de_Gavarnie.jpg"],
+  ["Gorges du Tarn", "Roc des Hourtous, France", 4288, 2848, "CC BY-SA 3.0", "Myrabella", "5/54/01_Gorges_du_Tarn_Roc_des_Hourtous.jpg"],
+  ["Calanques of Piana", "Corsica, France", 4032, 2636, "CC BY-SA 3.0", "Myrabella", "0/01/01_Calanche_Piana.jpg"],
+  ["Zhangjiajie peaks", "Wulingyuan, Hunan, China", 13206, 6676, "CC BY-SA 4.0", "chensiyuan", "6/62/1_zhangjiajie_huangshizhai_wulingyuan_panorama_2012.jpg"],
+  ["Lake Louise", "Banff, Canada", 14102, 7912, "CC BY-SA 4.0", "Chensiyuan", "6/6c/1_lake_louise_pano_2019.jpg"],
+  ["Highland loch at sunrise", "Beinn Dorain, Scotland", 5090, 2962, "CC BY-SA 4.0", "Michal Klajban", "3/3f/A_small_loch_in_the_saddle_between_Beinn_an_Dothaidh_and_Beinn_Dorain%2C_Scotland_01.jpg"],
+  ["Almsee", "Upper Austria", 4987, 3325, "CC BY-SA 4.0", "Isiwal", "7/7d/Almsee_Nordbucht-4224.jpg"],
+  ["Stromboli volcano", "Aeolian Islands, Italy", 5000, 2700, "CC BY-SA 4.0", "Carsten Steger", "e/e0/Aerial_image_of_Stromboli_%28view_from_the_northeast%29.jpg"],
+  ["Tennfjorden in autumn", "Hinnøya, Norway", 3600, 2398, "CC BY-SA 3.0", "Ximonic (Simo Räsänen)", "2/27/Afternoon_at_Tennfjorden%2C_Raftsundet%2C_Hinn%C3%B8ya%2C_Norway%2C_2015_September_%2802%29.jpg"],
+  ["Babia Góra above the clouds", "Beskids, Poland", 5253, 3507, "CC BY-SA 4.0", "Jakub Hałun", "f/f8/Babia_G%C3%B3ra%2C_20230304_0651_3162.jpg"],
+  ["Beskid Sądecki in winter", "Poland", 4108, 2739, "CC BY-SA 4.0", "Pudelek", "5/5f/Beskid_S%C4%85decki_in_winter_2016_05.jpg"],
+  ["Blue Lake", "Aoraki / Mount Cook NP, New Zealand", 4155, 2875, "CC BY-SA 4.0", "Krzysztof Golik", "6/63/Blue_Lake_in_Mount_Cook_National_Park.jpg"],
+  ["Dzükou Valley", "Manipur–Nagaland, India", 4499, 2530, "CC BY-SA 4.0", "Samudra Bikash Hazarika / UnpetitproleX", "4/44/Breathtaking_beauty_of_Dzukou_Valley_in_Manipur-Nagaland_border_%28edit%29.jpg"],
+  ["Lag da Breil", "Graubünden, Switzerland", 5184, 2916, "CC BY-SA 4.0", "Dominicus Johannes Bergsma", "a/a6/Breil-Brigels%2C_Lag_da_Breil-_Flem._23-09-2022._%28d.j.b%29_04.jpg"],
+  ["Breiðamerkurjökull glacier", "Iceland", 6056, 4016, "CC BY 4.0", "Jakub Hałun", "7/70/Brei%C3%B0amerkurj%C3%B6kull_glacier%2C_Iceland%2C_20240719_1427_2618.jpg"],
+  ["Cliff Lake", "Lassen Volcanic NP, California", 5481, 3915, "CC BY-SA 4.0", "Frank Schulenburg", "3/30/Cliff_Lake%2C_Lassen_Volcanic_National_Park-8179.jpg"],
+  ["Milicz Ponds", "Barycz Valley, Poland", 6016, 4016, "CC BY-SA 3.0 pl", "Bartosz Dworski", "2/26/Dolina_Baryczy_1.jpg"],
+  ["Lake Sils", "Engadin, Switzerland", 4221, 2803, "CC BY-SA 3.0", "Hansueli Krapf", "9/99/2011-08-01_10-31-42_Switzerland_Segl-Maria.jpg"],
+  ["Heathland pond", "Drents-Friese Wold, Netherlands", 4824, 3260, "CC BY-SA 4.0", "Agnes Monkelbaan", "c/c0/Aekingerzand_Nationaal_Park_Drents-Friese_Wold._11-08-2025._%28actm.%29_09.jpg"],
+  ["Franconian hills from Ansberg", "Bavaria, Germany", 5184, 3888, "CC BY-SA 4.0", "Ermell", "d/db/Ansberg_Blickrichtung_S%C3%BCden_120324.jpg"]
+];
+const grid = document.getElementById('grid');
+P.forEach(([title, place, w, h, lic, artist, path], i) => {
+  const file = path.split('/').pop();
+  const orig = 'https://upload.wikimedia.org/wikipedia/commons/' + path;
+  const thumb = 'https://upload.wikimedia.org/wikipedia/commons/thumb/' + path + '/1280px-' + file;
+  const page = 'https://commons.wikimedia.org/wiki/File:' + file;
+  const tier = w >= 4000 ? '4K+: great for 1000–3000 pieces' : 'Full HD+: best up to about 1000 pieces';
+  const c = document.createElement('div');
+  c.className = 'card';
+  c.innerHTML = `<a class="img" href="${orig}" target="_blank" rel="noopener"><img loading="lazy" src="${thumb}" alt=""></a>
+    <div class="meta"><b><span class="n">${i + 1}.</span></b><span></span>
+    <span>${w} × ${h} px · ${lic} · <a href="${page}" target="_blank" rel="noopener">source</a></span>
+    <span class="tag">${tier}</span></div>`;
+  c.querySelector('b').append(title);
+  c.querySelector('.meta > span').textContent = place + ' · by ' + artist;
+  c.querySelector('img').alt = title + ', ' + place;
+  grid.append(c);
+});
+</script>
+</body>
+</html>

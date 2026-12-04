@@ -58,18 +58,54 @@
   function screen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
 
   let audio = null;
+  let muted = localStorage.getItem('jig:muted') === '1';
+
+  /** Synthesised "cardboard click": a sharp snap plus a short body thump; placing on the board adds a soft chime. */
   function sound(kind) {
+    if (navigator.vibrate) navigator.vibrate(kind === 'place' ? 18 : 10);
+    if (muted) return;
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      const t = audio.currentTime;
-      const len = 0.05, buf = audio.createBuffer(1, audio.sampleRate * len, audio.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6);
-      const src = audio.createBufferSource(); src.buffer = buf;
-      const f = audio.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = kind === 'place' ? 1500 : 2400; f.Q.value = 2;
-      const g = audio.createGain(); g.gain.value = kind === 'place' ? 0.9 : 0.6;
-      src.connect(f).connect(g).connect(audio.destination); src.start(t);
-      if (navigator.vibrate) navigator.vibrate(kind === 'place' ? 15 : 8);
+      if (audio.state === 'suspended') audio.resume();
+      const t = audio.currentTime + 0.005;
+      const out = audio.createGain(); out.gain.value = 0.9; out.connect(audio.destination);
+
+      const snap = (at, vol, freq) => {
+        const len = 0.03, buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 8);
+        const src = audio.createBufferSource(); src.buffer = buf;
+        const f = audio.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.4;
+        const g = audio.createGain(); g.gain.value = vol;
+        src.connect(f).connect(g).connect(out); src.start(at);
+      };
+      const thump = (at, vol, f0) => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f0 * 0.45, at + 0.07);
+        g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.09);
+        o.connect(g).connect(out); o.start(at); o.stop(at + 0.1);
+      };
+
+      snap(t, kind === 'place' ? 1.1 : 0.85, kind === 'place' ? 2600 : 3200);
+      thump(t, kind === 'place' ? 0.55 : 0.35, kind === 'place' ? 190 : 240);
+      if (kind === 'place') {
+        for (const [f, dt] of [[1318.5, 0.04], [1975.5, 0.1]]) {
+          const o = audio.createOscillator(), g = audio.createGain();
+          o.type = 'triangle'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, t + dt);
+          g.gain.exponentialRampToValueAtTime(0.09, t + dt + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.35);
+          o.connect(g).connect(out); o.start(t + dt); o.stop(t + dt + 0.4);
+        }
+      }
     } catch (e) { /* audio optional */ }
+  }
+
+  function setMuted(m) {
+    muted = m;
+    localStorage.setItem('jig:muted', m ? '1' : '0');
+    $('btnSound').classList.toggle('off', m);
+    $('btnSound').title = m ? 'Sound off (M)' : 'Sound on (M)';
   }
 
   /* ---------------- gallery ---------------- */
@@ -326,6 +362,8 @@
     if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
     else { const el = d.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => toast('Full screen is not available here'))).call(el); }
   };
+  $('btnSound').onclick = () => { setMuted(!muted); if (!muted) sound('join'); };
+  setMuted(muted);
   $('btnAdmire').onclick = () => { hide('complete'); game && game.fitBoard(); };
   $('btnDone').onclick = leaveGame;
 
@@ -365,6 +403,7 @@
     else if (k === 'e') $('btnEdges').click();
     else if (k === 'p') $('btnBox').click();
     else if (k === 't') $('btnTidy').click();
+    else if (k === 'm') $('btnSound').click();
     else if (k === 'escape') hide('tablePop');
   });
 
