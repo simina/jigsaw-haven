@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1d2b26">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Jigsaw Haven</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- ============ MENU ============ -->
+  <section id="menu" class="screen active">
+    <header class="hero">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" class="logo" aria-hidden="true"><path d="M8 8h18a6 6 0 1 1 12 0h18v18a6 6 0 1 0 0 12v18H38a6 6 0 1 0-12 0H8V38a6 6 0 1 1 0-12z" fill="#f4b740" stroke="#7a4b10" stroke-width="3" stroke-linejoin="round"/></svg>
+        <div>
+          <h1>Jigsaw Haven</h1>
+          <p>Large-format puzzles: 100 to 3000 pieces</p>
+        </div>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button data-cat="all" class="on">All</button>
+        <button data-cat="nature">Nature</button>
+        <button data-cat="kids">Kids &amp; Stories</button>
+        <button data-cat="mine">My Images</button>
+      </nav>
+    </header>
+    <main>
+      <div id="gallery" class="gallery"></div>
+      <div id="mineHint" class="mine-hint hidden">
+        <p>Turn any photo into a puzzle. High-resolution images (4000 px or wider) work best for 1000+ pieces.</p>
+        <label class="btn primary">
+          <input type="file" id="fileInput" accept="image/*" multiple hidden>
+          + Add images
+        </label>
+      </div>
+    </main>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="game" class="screen">
+    <div class="toolbar">
+      <button class="tb" id="btnBack" title="Back to gallery"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="ginfo">
+        <div class="gtitle" id="gTitle"></div>
+        <div class="gstats"><span id="gCount">0 / 0</span><span class="dot">•</span><span id="gTime">0:00</span></div>
+        <div class="pbar"><i id="gBar"></i></div>
+      </div>
+      <div class="tools">
+        <button class="tb" id="btnZoomOut" title="Zoom out (-)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M16.5 16.5L21 21"/></svg></button>
+        <button class="tb" id="btnZoomIn" title="Zoom in (+)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M16.5 16.5L21 21"/></svg></button>
+        <button class="tb" id="btnFit" title="Show whole table (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Fit</span></button>
+        <button class="tb" id="btnEdges" title="Show edge pieces only (E)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><rect x="9" y="9" width="6" height="6" stroke-dasharray="2 2"/></svg><span>Edges</span></button>
+        <button class="tb" id="btnTidy" title="Sort loose pieces, edges nearest the board (T)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></svg><span>Sort</span></button>
+        <button class="tb" id="btnGhost" title="Faint image on the board (G)"><svg viewBox="0 0 24 24"><path d="M5 20V10a7 7 0 0 1 14 0v10l-2.5-2-2.5 2-2-2-2 2-2.5-2z"/><circle cx="9.5" cy="10" r="1"/><circle cx="14.5" cy="10" r="1"/></svg><span>Ghost</span></button>
+        <button class="tb" id="btnBox" title="Box cover picture (P)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg><span>Box</span></button>
+        <button class="tb" id="btnTable" title="Table colour"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
+        <button class="tb" id="btnFull" title="Full screen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="board"></canvas>
+      <div class="boxlid hidden" id="boxLid" title="Click to resize"></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </section>
+
+  <!-- ============ SETUP DIALOG ============ -->
+  <div class="modal hidden" id="setup">
+    <div class="sheet">
+      <button class="close" id="setupClose" aria-label="Close">×</button>
+      <div class="setup-preview" id="setupPreview"></div>
+      <div class="setup-body">
+        <h2 id="setupTitle"></h2>
+        <div class="resume hidden" id="resumeBox">
+          <div><b>Puzzle in progress</b><span id="resumeInfo"></span></div>
+          <button class="btn primary" id="btnResume">Continue</button>
+        </div>
+        <h3>New puzzle: number of pieces</h3>
+        <div class="counts" id="counts"></div>
+        <p class="note" id="setupNote"></p>
+        <div class="row">
+          <button class="btn danger hidden" id="btnDeleteImg">Delete image</button>
+          <span class="grow"></span>
+          <button class="btn primary big" id="btnStart">Start puzzle</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ LOADING ============ -->
+  <div class="modal hidden" id="loading">
+    <div class="loader">
+      <svg viewBox="0 0 64 64" class="spin"><path d="M8 8h18a6 6 0 1 1 12 0h18v18a6 6 0 1 0 0 12v18H38a6 6 0 1 0-12 0H8V38a6 6 0 1 1 0-12z" fill="#f4b740" stroke="#7a4b10" stroke-width="3"/></svg>
+      <div id="loadMsg">Preparing…</div>
+      <div class="pbar wide"><i id="loadBar"></i></div>
+    </div>
+  </div>
+
+  <!-- ============ COMPLETE ============ -->
+  <div class="modal hidden" id="complete">
+    <div class="sheet small center">
+      <div class="confetti" id="confetti"></div>
+      <h2>Puzzle complete!</h2>
+      <p id="completeInfo"></p>
+      <div class="row center">
+        <button class="btn" id="btnAdmire">Admire it</button>
+        <button class="btn primary" id="btnDone">Back to gallery</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TABLE COLOUR ============ -->
+  <div class="popover hidden" id="tablePop"></div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

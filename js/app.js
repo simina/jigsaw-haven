@@ -1,0 +1,380 @@
+/* App shell: gallery, setup, loading, saves, toolbar. */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const { JigsawGame, chooseGrid } = window.Jigsaw;
+  const COUNTS = [100, 300, 500, 1000, 1500, 2000, 3000];
+  const MIN_PIECE_PX = 34;
+  const MAX_IMAGE_SIDE = 5200;
+  const TABLES = ['#2e4a3c', '#5a3d2b', '#2b2f3a', '#3a2f4a', '#6b6f73', '#d9d2c5'];
+
+  let category = 'all';
+  let game = null;
+  let current = null; // { key, title, kind: 'art'|'custom', id, w, h, record }
+  let selectedCount = 1000;
+  let saveTimer = 0;
+  const thumbCache = new Map();
+
+  /* ---------------- storage ---------------- */
+  const saveKey = key => 'jig:save:' + key;
+  const loadSave = key => { try { return JSON.parse(localStorage.getItem(saveKey(key))); } catch (e) { return null; } };
+  const writeSave = (key, s) => { try { localStorage.setItem(saveKey(key), JSON.stringify(s)); } catch (e) { toast('Could not save progress (storage full)'); } };
+
+  let dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('jigsaw-haven', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('images', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  async function idb(mode, fn) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const tx = d.transaction('images', mode);
+      const req = fn(tx.objectStore('images'));
+      tx.oncomplete = () => res(req && req.result);
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  const allImages = () => idb('readonly', s => s.getAll());
+  const putImage = rec => idb('readwrite', s => s.put(rec));
+  const delImage = id => idb('readwrite', s => s.delete(id));
+
+  /* ---------------- helpers ---------------- */
+  function fmtTime(s) {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+  }
+  let toastT = 0;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  function show(id) { $(id).classList.remove('hidden'); }
+  function hide(id) { $(id).classList.add('hidden'); }
+  function screen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
+
+  let audio = null;
+  function sound(kind) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audio.currentTime;
+      const len = 0.05, buf = audio.createBuffer(1, audio.sampleRate * len, audio.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6);
+      const src = audio.createBufferSource(); src.buffer = buf;
+      const f = audio.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = kind === 'place' ? 1500 : 2400; f.Q.value = 2;
+      const g = audio.createGain(); g.gain.value = kind === 'place' ? 0.9 : 0.6;
+      src.connect(f).connect(g).connect(audio.destination); src.start(t);
+      if (navigator.vibrate) navigator.vibrate(kind === 'place' ? 15 : 8);
+    } catch (e) { /* audio optional */ }
+  }
+
+  /* ---------------- gallery ---------------- */
+  function thumbFor(item) {
+    if (item.kind === 'art') {
+      if (!thumbCache.has(item.key)) thumbCache.set(item.key, ART.render(item.id, 560, 400));
+      const c = thumbCache.get(item.key);
+      const copy = document.createElement('canvas'); copy.width = c.width; copy.height = c.height;
+      copy.getContext('2d').drawImage(c, 0, 0);
+      return copy;
+    }
+    const img = new Image();
+    img.src = item.thumb;
+    img.alt = item.title;
+    return img;
+  }
+
+  async function buildGallery() {
+    const g = $('gallery');
+    g.innerHTML = '';
+    $('mineHint').classList.toggle('hidden', category !== 'mine');
+    let items = [];
+    if (category !== 'mine') {
+      items = ART.scenes.filter(s => category === 'all' || s.category === category)
+        .map(s => ({ kind: 'art', key: 'art:' + s.id, id: s.id, title: s.title, w: ART.fullSize[0], h: ART.fullSize[1], cat: s.category === 'kids' ? 'Kids & Stories' : 'Nature' }));
+    }
+    if (category === 'mine' || category === 'all') {
+      const imgs = await allImages().catch(() => []);
+      imgs.sort((a, b) => b.created - a.created);
+      items = items.concat(imgs.map(r => ({ kind: 'custom', key: 'custom:' + r.id, id: r.id, title: r.name, w: r.w, h: r.h, thumb: r.thumb, cat: 'My image', record: r })));
+    }
+    const pending = [];
+    for (const it of items) {
+      const card = document.createElement('button');
+      card.className = 'card';
+      const thumb = document.createElement('div'); thumb.className = 'thumb';
+      const meta = document.createElement('div'); meta.className = 'meta';
+      const s = loadSave(it.key);
+      meta.innerHTML = `<b></b><span></span>`;
+      meta.querySelector('b').textContent = it.title;
+      meta.querySelector('span').textContent = `${it.cat} · ${it.w}×${it.h}`;
+      card.append(thumb, meta);
+      if (s) {
+        const b = document.createElement('div');
+        b.className = 'badge' + (s.done ? ' done' : '');
+        b.textContent = s.done ? `✓ Completed ${s.total}` : `${Math.round((s.placed / s.total) * 100)}% of ${s.total}`;
+        card.append(b);
+      }
+      card.onclick = () => openSetup(it);
+      g.append(card);
+      pending.push([thumb, it]);
+    }
+    // paint thumbnails progressively so the menu appears instantly
+    let i = 0;
+    const next = () => {
+      if (i >= pending.length) return;
+      const [el, it] = pending[i++];
+      if (el.isConnected) el.append(thumbFor(it));
+      setTimeout(next, 0);
+    };
+    next();
+  }
+
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    category = b.dataset.cat;
+    $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    buildGallery();
+  });
+
+  /* ---------------- custom images ---------------- */
+  $('fileInput').addEventListener('change', async e => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    for (const f of files) {
+      try {
+        const bmp = await createImageBitmap(f);
+        const tc = document.createElement('canvas');
+        const k = 560 / bmp.width; tc.width = 560; tc.height = Math.round(bmp.height * k);
+        tc.getContext('2d').drawImage(bmp, 0, 0, tc.width, tc.height);
+        await putImage({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 60) || 'My picture',
+          blob: f, w: bmp.width, h: bmp.height, thumb: tc.toDataURL('image/jpeg', 0.85), created: Date.now()
+        });
+        bmp.close && bmp.close();
+      } catch (err) { alert('Could not read ' + f.name); }
+    }
+    buildGallery();
+  });
+
+  /* ---------------- setup dialog ---------------- */
+  function maxPiecesFor(w, h) {
+    const s = Math.min(1, MAX_IMAGE_SIDE / Math.max(w, h));
+    return Math.floor((w * s / MIN_PIECE_PX) * (h * s / MIN_PIECE_PX));
+  }
+
+  function openSetup(it) {
+    current = it;
+    $('setupTitle').textContent = it.title;
+    const pv = $('setupPreview'); pv.innerHTML = ''; pv.append(thumbFor(it));
+    const s = loadSave(it.key);
+    if (s && !s.done) {
+      show('resumeBox');
+      $('resumeInfo').textContent = `${s.placed} of ${s.total} pieces placed · ${fmtTime(s.elapsed || 0)}`;
+    } else hide('resumeBox');
+    $('btnDeleteImg').classList.toggle('hidden', it.kind !== 'custom');
+    const maxN = maxPiecesFor(it.w, it.h);
+    const box = $('counts'); box.innerHTML = '';
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(it.w, it.h));
+    for (const n of COUNTS) {
+      const g = chooseGrid(n, it.w * scale, it.h * scale);
+      const b = document.createElement('button');
+      b.innerHTML = `<b>${n}</b><small>${g.cols}×${g.rows}</small>`;
+      b.disabled = n > maxN;
+      b.onclick = () => { selectedCount = n; markCount(); };
+      b.dataset.n = n;
+      box.append(b);
+    }
+    if (selectedCount > maxN) selectedCount = COUNTS.filter(n => n <= maxN).pop() || 100;
+    markCount();
+    $('setupNote').textContent = maxN < 1000 ? `This image is ${it.w}×${it.h}px. Use a larger image for 1000+ pieces.` : '';
+    show('setup');
+  }
+  function markCount() {
+    $('counts').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.n === selectedCount));
+    const s = current && loadSave(current.key);
+    $('btnStart').textContent = s && !s.done ? 'Start over' : 'Start puzzle';
+  }
+  $('setupClose').onclick = () => hide('setup');
+  $('setup').addEventListener('click', e => { if (e.target.id === 'setup') hide('setup'); });
+  $('btnStart').onclick = () => {
+    const s = loadSave(current.key);
+    if (s && !s.done && !confirm('Start over? Your current progress on this picture will be replaced.')) return;
+    hide('setup'); startGame(current, null);
+  };
+  $('btnResume').onclick = () => { hide('setup'); startGame(current, loadSave(current.key)); };
+  $('btnDeleteImg').onclick = async () => {
+    if (!confirm('Delete this image and its saved progress?')) return;
+    await delImage(current.id);
+    localStorage.removeItem(saveKey(current.key));
+    hide('setup'); buildGallery();
+  };
+
+  /* ---------------- game ---------------- */
+  function setLoad(msg, k) { $('loadMsg').textContent = msg; $('loadBar').style.width = Math.round(k * 100) + '%'; }
+  const nextFrame = () => new Promise(r => setTimeout(r, 30));
+
+  async function getImage(it) {
+    if (it.kind === 'art') {
+      setLoad('Painting the picture…', 0.05); await nextFrame();
+      return ART.render(it.id, ART.fullSize[0], ART.fullSize[1], { grain: true });
+    }
+    setLoad('Loading your image…', 0.05); await nextFrame();
+    const bmp = await createImageBitmap(it.record.blob);
+    const s = Math.min(1, MAX_IMAGE_SIDE / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close && bmp.close();
+    return c;
+  }
+
+  async function startGame(it, saved) {
+    show('loading'); setLoad('Preparing…', 0);
+    try {
+      if (game) { game.destroy(); game = null; }
+      const img = await getImage(it);
+      let cols, rows, seed;
+      if (saved) ({ cols, rows, seed } = saved);
+      else { ({ cols, rows } = chooseGrid(selectedCount, img.width, img.height)); seed = (Math.random() * 2 ** 32) >>> 0; }
+      screen('game');
+      $('gTitle').textContent = it.title;
+      $('gTime').textContent = fmtTime(saved ? saved.elapsed || 0 : 0);
+      setLoad(`Cutting ${cols * rows} pieces…`, 0.1);
+      await nextFrame();
+      game = new JigsawGame($('board'), {
+        image: img, cols, rows, seed, saved, sound,
+        onProgress: (n, total) => {
+          $('gCount').textContent = `${n} / ${total}`;
+          $('gBar').style.width = (n / total * 100) + '%';
+        },
+        onTick: s => { $('gTime').textContent = fmtTime(s); if (s % 15 === 0) save(); },
+        onChange: () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); },
+        onComplete: elapsed => { save(); celebrate(elapsed); }
+      });
+      await game.init(k => setLoad(`Cutting ${cols * rows} pieces…`, 0.1 + k * 0.9));
+      game.setGhost(false); game.setEdgesOnly(false);
+      ['btnGhost', 'btnEdges'].forEach(b => $(b).classList.remove('on'));
+      setupBoxLid(it);
+      if (!saved) save();
+      hide('loading');
+      if (!saved) toast('Drag pieces onto the board · scroll or pinch to zoom');
+    } catch (err) {
+      console.error(err);
+      hide('loading'); screen('menu');
+      alert('Sorry, the puzzle could not be prepared: ' + err.message);
+    }
+  }
+
+  function save() {
+    if (!game || !current) return;
+    writeSave(current.key, game.serialize());
+  }
+
+  function setupBoxLid(it) {
+    const lid = $('boxLid');
+    lid.innerHTML = '';
+    let c;
+    if (it.kind === 'art') c = ART.render(it.id, 1120, 800);
+    else { c = document.createElement('canvas'); c.width = 1120; c.height = Math.round(1120 * game.H / game.W); c.getContext('2d').drawImage(game.img, 0, 0, c.width, c.height); }
+    lid.append(c);
+    lid.classList.add('hidden'); lid.classList.remove('big');
+    $('btnBox').classList.remove('on');
+  }
+
+  function leaveGame() {
+    save();
+    if (game) { game.destroy(); game = null; }
+    hide('complete');
+    screen('menu');
+    buildGallery();
+  }
+
+  function celebrate(elapsed) {
+    $('completeInfo').textContent = `${game.pieces.length} pieces in ${fmtTime(elapsed)}. Well done!`;
+    const cf = $('confetti'); cf.innerHTML = '';
+    const cols = ['#f4b740', '#e2574c', '#5ab0e6', '#7fd36b', '#c78cf2', '#ffffff'];
+    for (let i = 0; i < 70; i++) {
+      const p = document.createElement('i');
+      p.style.left = (Math.random() * 440 - 30) + 'px';
+      p.style.background = cols[i % cols.length];
+      p.style.animationDelay = (Math.random() * 0.8) + 's';
+      cf.append(p);
+    }
+    sound('place');
+    show('complete');
+  }
+
+  /* ---------------- toolbar ---------------- */
+  const toggle = (btn, fn) => { const on = !$(btn).classList.contains('on'); $(btn).classList.toggle('on', on); fn(on); };
+  $('btnBack').onclick = leaveGame;
+  $('btnZoomIn').onclick = () => game && game.zoomBy(1.35);
+  $('btnZoomOut').onclick = () => game && game.zoomBy(1 / 1.35);
+  $('btnFit').onclick = () => game && game.fitView();
+  $('btnGhost').onclick = () => game && toggle('btnGhost', v => game.setGhost(v));
+  $('btnEdges').onclick = () => game && toggle('btnEdges', v => { game.setEdgesOnly(v); toast(v ? 'Showing edge pieces only' : 'Showing all pieces'); });
+  $('btnTidy').onclick = () => { if (game) { game.tidy(true); toast('Loose pieces sorted: edges closest to the board'); } };
+  $('btnBox').onclick = () => toggle('btnBox', v => $('boxLid').classList.toggle('hidden', !v));
+  $('boxLid').onclick = () => $('boxLid').classList.toggle('big');
+  $('btnFull').onclick = () => {
+    const d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else { const el = d.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => toast('Full screen is not available here'))).call(el); }
+  };
+  $('btnAdmire').onclick = () => { hide('complete'); game && game.fitBoard(); };
+  $('btnDone').onclick = leaveGame;
+
+  function applyTable(col) {
+    document.documentElement.style.setProperty('--table', col);
+    localStorage.setItem('jig:table', col);
+  }
+  applyTable(localStorage.getItem('jig:table') || TABLES[0]);
+  $('btnTable').onclick = e => {
+    const pop = $('tablePop');
+    if (!pop.classList.contains('hidden')) { hide('tablePop'); return; }
+    pop.innerHTML = '';
+    const cur = localStorage.getItem('jig:table');
+    for (const col of TABLES) {
+      const b = document.createElement('button');
+      b.style.background = col; b.className = col === cur ? 'on' : '';
+      b.title = 'Table colour';
+      b.onclick = () => { applyTable(col); hide('tablePop'); };
+      pop.append(b);
+    }
+    const r = e.currentTarget.getBoundingClientRect();
+    pop.style.top = (r.bottom + 6) + 'px';
+    pop.style.right = Math.max(8, innerWidth - r.right) + 'px';
+    show('tablePop');
+  };
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest('#tablePop') && !e.target.closest('#btnTable')) hide('tablePop');
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!game || !$('game').classList.contains('active') || e.target.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    if (k === '+' || k === '=') game.zoomBy(1.25);
+    else if (k === '-') game.zoomBy(0.8);
+    else if (k === 'f') game.fitView();
+    else if (k === 'g') $('btnGhost').click();
+    else if (k === 'e') $('btnEdges').click();
+    else if (k === 'p') $('btnBox').click();
+    else if (k === 't') $('btnTidy').click();
+    else if (k === 'escape') hide('tablePop');
+  });
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  window.addEventListener('pagehide', save);
+
+  /* ---------------- boot ---------------- */
+  window.jigsawDebug = () => game;
+  buildGallery();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
