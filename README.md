@@ -2,6 +2,8 @@
 
 A cross-platform jigsaw puzzle game for large puzzles (100 to 3000 pieces). It is an installable web app (PWA): one codebase runs on Windows, macOS, Linux, iPad/iPhone and Android, and works offline once installed. It has no dependencies and no build step.
 
+**Play online:** https://simina.github.io/jigsaw-haven/
+
 ## Run it
 
 ```powershell
