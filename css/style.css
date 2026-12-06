@@ -36,6 +36,8 @@ button { font: inherit; color: inherit; }
 .tabs { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
 .tabs button { background: var(--panel); border: 1px solid #36504a; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
 .tabs button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.tabs .progress-tab .count { display: inline-block; min-width: 1.6em; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: rgba(255,255,255,.12); font-size: 12px; text-align: center; }
+.tabs .progress-tab.on .count { background: rgba(0,0,0,.18); }
 .subtabs { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 .subtabs button { background: transparent; border: 1px solid #36504a; padding: 4px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; color: var(--muted); }
 .subtabs button.on { border-color: var(--accent); color: var(--accent); }
