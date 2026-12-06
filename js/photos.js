@@ -122,5 +122,6 @@ window.PHOTOS = [
   {"t":"Upper Antelope Canyon 03 2013.jpg","w":4682,"h":3249,"lic":"CC BY-SA 3.0","by":"Tuxyso","place":"Antelope Canyon, USA","kind":"canyon","n":1,"p":"7/74"},
   {"t":"Mesa Arch Canyonlands sunrise.jpg","w":8648,"h":5114,"lic":"CC BY-SA 3.0","by":"Thomas Wolf","place":"Canyonlands NP, USA","kind":"canyon","n":1,"p":"d/d6"},
   {"t":"Pahoeoe fountain edit2.jpg","w":2400,"h":1600,"lic":"Public domain","by":"J.D. Griggs","place":"Hawaii Volcanoes NP, USA","kind":"volcano","n":1,"p":"9/9f"},
-  {"t":"Pāhoehoe Lava flow.JPG","w":3888,"h":2592,"lic":"CC BY-SA 3.0","by":"Brocken Inaglory","place":"Hawaii Volcanoes NP, USA","kind":"volcano","n":1,"p":"b/b1"}
+  {"t":"Pāhoehoe Lava flow.JPG","w":3888,"h":2592,"lic":"CC BY-SA 3.0","by":"Brocken Inaglory","place":"Hawaii Volcanoes NP, USA","kind":"volcano","n":1,"p":"b/b1"},
+  {"t":"Manarola NW Cinque Terre Sep23 A7C 07233.jpg","w":5364,"h":3017,"lic":"CC BY-SA 4.0","by":"Timothy A. Gonsalves","place":"Manarola, Cinque Terre, Italy","kind":"coast","n":1,"p":"e/e9"}
 ];
