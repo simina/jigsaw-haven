@@ -46,6 +46,9 @@
   /* ---------------- storage ---------------- */
   const saveKey = key => 'jig:save:' + key;
   const loadSave = key => { try { return JSON.parse(localStorage.getItem(saveKey(key))); } catch (e) { return null; } };
+  // "In progress" = not finished, and at least one piece placed on the board or joined to another.
+  // A loose piece keeps its own id as its group id; joining gives it another piece's id.
+  const isStarted = s => !!s && !s.done && (s.placed > 0 || (s.p || []).some(([id, , , gid]) => gid !== -1 && gid !== id));
   const writeSave = (key, s) => { try { localStorage.setItem(saveKey(key), JSON.stringify(s)); } catch (e) { toast('Could not save progress (storage full)'); } };
 
   let dbp = null;
@@ -166,24 +169,38 @@
     }
   }
 
-  async function buildGallery() {
-    const g = $('gallery');
-    g.innerHTML = '';
-    $('mineHint').classList.toggle('hidden', category !== 'mine');
-    buildSubtabs();
+  // allPhotos: ignore the photo sub-filter (used to find started puzzles everywhere)
+  async function itemsFor(category, allPhotos) {
+    if (category === 'progress') return [];
     let items = [];
     if (category === 'all' || category === 'nature' || category === 'kids') {
       items = ART.scenes.filter(s => category === 'all' || s.category === category)
         .map(s => ({ kind: 'art', key: 'art:' + s.id, id: s.id, title: s.title, w: ART.fullSize[0], h: ART.fullSize[1], cat: s.category === 'kids' ? 'Kids & Stories' : 'Nature' }));
     }
     if (category === 'photos' || category === 'all') {
-      items = items.concat(PHOTOS.filter(p => category === 'all' || photoKind === 'all' || p.kind === photoKind).map(photoItem));
+      items = items.concat(PHOTOS.filter(p => allPhotos || category === 'all' || photoKind === 'all' || p.kind === photoKind).map(photoItem));
     }
     if (category === 'mine' || category === 'all') {
       const imgs = await allImages().catch(() => []);
       imgs.sort((a, b) => b.created - a.created);
       items = items.concat(imgs.map(r => ({ kind: 'custom', key: 'custom:' + r.id, id: r.id, title: r.name, w: r.w, h: r.h, thumb: r.thumb, cat: 'My image', record: r })));
     }
+    return items;
+  }
+
+  async function buildGallery() {
+    const g = $('gallery');
+    $('mineHint').classList.toggle('hidden', category !== 'mine');
+    buildSubtabs();
+    let items = await itemsFor(category);
+    const started = (await itemsFor('all', true)).map(it => ({ it, s: loadSave(it.key) })).filter(x => isStarted(x.s));
+    $('progressCount').textContent = started.length;
+    if (category === 'progress') {
+      // most recently played first; saves from before "updated" existed go last
+      items = started.sort((a, b) => (b.s.updated || 0) - (a.s.updated || 0)).map(x => x.it);
+    }
+    $('progressHint').classList.toggle('hidden', category !== 'progress' || items.length > 0);
+    g.innerHTML = ''; // cleared after the awaits so quick tab clicks don't stack two lists
     const pending = [];
     for (const it of items) {
       const card = document.createElement('button');
@@ -200,7 +217,8 @@
       if (s) {
         const b = document.createElement('div');
         b.className = 'badge' + (s.done ? ' done' : '');
-        b.textContent = s.done ? `✓ Completed ${s.total}` : `${Math.round((s.placed / s.total) * 100)}% of ${s.total}`;
+        const pct = Math.round((s.placed / s.total) * 100);
+        b.textContent = s.done ? `✓ Completed ${s.total}` : pct === 0 && isStarted(s) ? `Started · ${s.total}` : `${pct}% of ${s.total}`;
         card.append(b);
       }
       card.onclick = () => openSetup(it);
@@ -371,7 +389,7 @@
 
   function save() {
     if (!game || !current) return;
-    writeSave(current.key, game.serialize());
+    writeSave(current.key, Object.assign(game.serialize(), { updated: Date.now() }));
   }
 
   function setupBoxLid(it) {
