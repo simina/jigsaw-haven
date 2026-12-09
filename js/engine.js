@@ -70,6 +70,9 @@
       this.elapsed = 0;
       this.pointers = new Map();
       this.drag = null; this.pan = null; this.pinch = null;
+      this.selected = new Set(); // ids of loose groups picked with the selection box
+      this.selectMode = false;   // touch-friendly: drag on empty table draws a box instead of panning
+      this.marquee = null;
       this.tweens = null;
       this.fx = [];
       this.hitCtx = document.createElement('canvas').getContext('2d');
@@ -381,14 +384,16 @@
       const vx1 = (canvas.width - view.x) / view.z, vy1 = (canvas.height - view.y) / view.z;
       const hi = view.z > this.spriteScale * 1.2;
       const hair = 1 / view.z;
-      const dragId = this.drag ? this.drag.group.id : null;
-      const shadowDrag = this.drag && this.drag.group.pieces.length <= 80;
+      const lifted = this.drag ? new Set(this.drag.groups.map(g => g.id)) : null;
+      const shadowDrag = this.drag && this.drag.count <= 80;
+      const sel = this.selected.size ? this.selected : null;
+      const selPieces = [];
 
       for (const p of this.order) {
         if (p.x + pw + pad < vx0 || p.x - pad > vx1 || p.y + ph + pad < vy0 || p.y - pad > vy1) continue;
         if (this.isHidden(p)) continue;
-        const lifted = p.group === dragId;
-        if (lifted && shadowDrag) {
+        if (sel && sel.has(p.group)) selPieces.push(p);
+        if (shadowDrag && lifted.has(p.group)) {
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.shadowColor = 'rgba(0,0,0,0.45)';
@@ -407,7 +412,81 @@
           ctx.drawImage(p.sprite, p.x - pad, p.y - pad, pw + 2 * pad, ph + 2 * pad);
         }
       }
+      if (selPieces.length) this.renderSelection(ctx, selPieces);
+      if (this.marquee) this.renderMarquee(ctx);
       if (this.fx.length) this.renderFx(ctx);
+    }
+
+    renderSelection(ctx, list) {
+      const z = this.view.z, d = this.dpr;
+      ctx.save();
+      ctx.lineJoin = 'round';
+      for (const p of list) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = 'rgba(120,200,255,0.16)';
+        ctx.fill(p.path);
+        ctx.strokeStyle = 'rgba(120,200,255,0.95)';
+        ctx.lineWidth = Math.max(2.5 * d / z, this.sz * 0.025);
+        ctx.stroke(p.path);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    renderMarquee(ctx) {
+      const m = this.marquee, z = this.view.z, d = this.dpr;
+      const x = Math.min(m.x0, m.x1), y = Math.min(m.y0, m.y1), w = Math.abs(m.x1 - m.x0), h = Math.abs(m.y1 - m.y0);
+      ctx.save();
+      ctx.fillStyle = 'rgba(120,200,255,0.12)';
+      ctx.fillRect(x, y, w, h);
+      ctx.setLineDash([8 * d / z, 6 * d / z]);
+      ctx.lineWidth = 1.5 * d / z;
+      ctx.strokeStyle = 'rgba(160,220,255,0.95)';
+      ctx.strokeRect(x, y, w, h);
+      ctx.restore();
+    }
+
+    /* ---------- selection ---------- */
+
+    setSelectMode(v) { this.selectMode = v; if (!v) this.marquee = null; this.requestRender(); }
+
+    clearSelection() {
+      if (!this.selected.size) return;
+      this.selected.clear();
+      this.emitSelection();
+      this.requestRender();
+    }
+
+    emitSelection() {
+      let n = 0;
+      for (const id of this.selected) { const g = this.groups.get(id); if (g) n += g.pieces.length; }
+      this.opts.onSelect && this.opts.onSelect(n);
+    }
+
+    // drop ids of groups that were merged away, placed or hidden by the edges-only filter
+    pruneSelection() {
+      for (const id of [...this.selected]) {
+        const g = this.groups.get(id);
+        if (!g || this.isHidden(g.pieces[0])) this.selected.delete(id);
+      }
+    }
+
+    finishMarquee(add) {
+      const m = this.marquee;
+      this.marquee = null;
+      const x0 = Math.min(m.x0, m.x1), x1 = Math.max(m.x0, m.x1), y0 = Math.min(m.y0, m.y1), y1 = Math.max(m.y0, m.y1);
+      if (!add) this.selected.clear();
+      if (m.moved) {
+        const { pw, ph } = this;
+        for (const p of this.pieces) {
+          if (p.placed || this.isHidden(p)) continue;
+          const cx = p.x + pw / 2, cy = p.y + ph / 2;
+          if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) this.selected.add(p.group);
+        }
+      }
+      this.emitSelection();
+      this.requestRender();
     }
 
     /* ---------- snap effects ---------- */
@@ -510,9 +589,12 @@
       return null;
     }
 
-    bringToTop(g) {
-      const ids = new Set(g.pieces.map(p => p.id));
-      this.order = this.order.filter(p => !ids.has(p.id)).concat(g.pieces);
+    bringToTop(g) { this.bringGroupsToTop([g]); }
+
+    bringGroupsToTop(gs) {
+      const ids = new Set(gs.map(g => g.id));
+      const top = this.order.filter(p => !p.placed && ids.has(p.group));
+      this.order = this.order.filter(p => p.placed || !ids.has(p.group)).concat(top);
     }
 
     onDown(e) {
@@ -523,17 +605,28 @@
         const p = e.button === 0 && !this.completed ? this.hit(wx, wy) : null;
         if (p) {
           const g = this.groups.get(p.group);
-          this.drag = { group: g, id: e.pointerId, lx: wx, ly: wy, moved: false };
-          this.bringToTop(g);
+          let groups = [g];
+          if (this.selected.has(g.id)) {
+            this.pruneSelection();
+            groups = [...this.selected].map(id => this.groups.get(id));
+          } else if (this.selected.size && !e.shiftKey) {
+            this.clearSelection();
+          }
+          const count = groups.reduce((n, q) => n + q.pieces.length, 0);
+          this.drag = { group: g, groups, count, id: e.pointerId, lx: wx, ly: wy, moved: false };
+          this.bringGroupsToTop(groups);
           this.canvas.style.cursor = 'grabbing';
+        } else if (!this.completed && (e.button === 0 || e.pointerType !== 'mouse') && (e.shiftKey || this.selectMode)) {
+          this.marquee = { id: e.pointerId, x0: wx, y0: wy, x1: wx, y1: wy, bx: e.clientX, by: e.clientY, moved: false, add: e.shiftKey };
+          this.canvas.style.cursor = 'crosshair';
         } else {
-          this.pan = { id: e.pointerId, lx: e.clientX, ly: e.clientY };
+          this.pan = { id: e.pointerId, lx: e.clientX, ly: e.clientY, sx: e.clientX, sy: e.clientY };
           this.canvas.style.cursor = 'move';
         }
         this.requestRender();
       } else if (this.pointers.size === 2) {
         if (this.drag) this.endDrag();
-        this.pan = null;
+        this.pan = null; this.marquee = null;
         const [a, b] = [...this.pointers.values()];
         this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
       }
@@ -559,8 +652,13 @@
       } else if (this.drag && e.pointerId === this.drag.id) {
         const [wx, wy] = this.toWorld(e.clientX, e.clientY);
         const dx = wx - this.drag.lx, dy = wy - this.drag.ly;
-        for (const p of this.drag.group.pieces) { p.x += dx; p.y += dy; }
+        for (const g of this.drag.groups) for (const p of g.pieces) { p.x += dx; p.y += dy; }
         this.drag.lx = wx; this.drag.ly = wy; this.drag.moved = true;
+        this.requestRender();
+      } else if (this.marquee && e.pointerId === this.marquee.id) {
+        const [wx, wy] = this.toWorld(e.clientX, e.clientY);
+        this.marquee.x1 = wx; this.marquee.y1 = wy;
+        if (Math.hypot(e.clientX - this.marquee.bx, e.clientY - this.marquee.by) > 4) this.marquee.moved = true;
         this.requestRender();
       } else if (this.pan && e.pointerId === this.pan.id) {
         this.view.x += (e.clientX - this.pan.lx) * this.dpr;
@@ -573,7 +671,12 @@
     onUp(e) {
       this.pointers.delete(e.pointerId);
       if (this.drag && e.pointerId === this.drag.id) this.endDrag();
-      if (this.pan && e.pointerId === this.pan.id) this.pan = null;
+      if (this.marquee && e.pointerId === this.marquee.id) this.finishMarquee(this.marquee.add);
+      if (this.pan && e.pointerId === this.pan.id) {
+        // a plain click / tap on the empty table drops the selection
+        if (e.type === 'pointerup' && Math.hypot(e.clientX - this.pan.sx, e.clientY - this.pan.sy) < 5) this.clearSelection();
+        this.pan = null;
+      }
       if (this.pinch && this.pointers.size < 2) {
         this.pinch = null;
         const rest = [...this.pointers.entries()][0];
@@ -598,10 +701,11 @@
     /* ---------- snapping ---------- */
 
     endDrag() {
-      const g = this.drag.group;
-      const moved = this.drag.moved;
+      const { group: g, groups, moved } = this.drag;
       this.drag = null;
-      if (moved) this.snap(g);
+      // a selection moves as one block: only snap when a single group was dragged
+      if (moved && groups.length === 1) this.snap(g);
+      if (this.selected.size) { this.pruneSelection(); this.emitSelection(); }
       this.requestRender();
       this.changed();
     }

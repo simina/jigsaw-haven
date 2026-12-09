@@ -123,5 +123,16 @@ window.PHOTOS = [
   {"t":"Mesa Arch Canyonlands sunrise.jpg","w":8648,"h":5114,"lic":"CC BY-SA 3.0","by":"Thomas Wolf","place":"Canyonlands NP, USA","kind":"canyon","n":1,"p":"d/d6"},
   {"t":"Pahoeoe fountain edit2.jpg","w":2400,"h":1600,"lic":"Public domain","by":"J.D. Griggs","place":"Hawaii Volcanoes NP, USA","kind":"volcano","n":1,"p":"9/9f"},
   {"t":"Pāhoehoe Lava flow.JPG","w":3888,"h":2592,"lic":"CC BY-SA 3.0","by":"Brocken Inaglory","place":"Hawaii Volcanoes NP, USA","kind":"volcano","n":1,"p":"b/b1"},
-  {"t":"Manarola NW Cinque Terre Sep23 A7C 07233.jpg","w":5364,"h":3017,"lic":"CC BY-SA 4.0","by":"Timothy A. Gonsalves","place":"Manarola, Cinque Terre, Italy","kind":"coast","n":1,"p":"e/e9"}
+  {"t":"Manarola NW Cinque Terre Sep23 A7C 07233.jpg","w":5364,"h":3017,"lic":"CC BY-SA 4.0","by":"Timothy A. Gonsalves","place":"Manarola, Cinque Terre, Italy","kind":"village","n":1,"p":"e/e9"},
+  {"t":"Manarola shortly before Sunset (32282683206).jpg","w":5762,"h":3841,"lic":"CC BY 2.0","by":"kuhnmi","place":"Manarola, Cinque Terre, Italy","kind":"village","n":2,"p":"2/20"},
+  {"t":"The day ends (Explored November 22th 2016) - Flickr - serbosca.jpg","w":3567,"h":2369,"lic":"CC BY 2.0","by":"Sergio Boscaino from Busseto, Italy","place":"Manarola at sunset, Italy","kind":"village","n":2,"p":"c/cc"},
+  {"t":"Illuminated Manarola (33190550796).jpg","w":5708,"h":3211,"lic":"CC BY 2.0","by":"kuhnmi","place":"Manarola at dusk, Italy","kind":"village","n":2,"p":"b/bb"},
+  {"t":"Manarola (28366143863).jpg","w":5827,"h":3885,"lic":"CC BY 2.0","by":"kuhnmi","place":"Manarola, pink sky, Italy","kind":"village","n":2,"p":"5/5b"},
+  {"t":"Manarola (51334381296).jpg","w":8192,"h":5464,"lic":"CC0","by":"Salvatore Gerace","place":"Manarola, Liguria, Italy","kind":"village","n":2,"p":"0/0a"},
+  {"t":"Tramonto a Corniglia.jpg","w":5846,"h":3979,"lic":"CC BY-SA 4.0","by":"Dario Brollo","place":"Corniglia at sunset, Italy","kind":"village","n":2,"p":"c/c1"},
+  {"t":"Vernazza, Italy (53656983706).jpg","w":6000,"h":4000,"lic":"CC BY 2.0","by":"Guyon from Richmond, VA","place":"Vernazza, Cinque Terre, Italy","kind":"village","n":2,"p":"3/34"},
+  {"t":"Riomaggiore SE Wide Cinque Terre Italy Sep23 A7C 07305.jpg","w":5760,"h":3840,"lic":"CC BY-SA 4.0","by":"Timothy A. Gonsalves","place":"Riomaggiore, Cinque Terre, Italy","kind":"village","n":2,"p":"8/88"},
+  {"t":"View of Positano.jpg","w":6912,"h":5184,"lic":"CC BY 4.0","by":"Alexis Lours","place":"Positano, Amalfi Coast, Italy","kind":"village","n":2,"p":"4/43"},
+  {"t":"Positano Sunset.JPG","w":4272,"h":2848,"lic":"CC BY 4.0","by":"JeCCo","place":"Positano at dusk, Italy","kind":"village","n":2,"p":"9/9b"},
+  {"t":"Portofino harbor.jpg","w":5472,"h":3078,"lic":"CC BY 4.0","by":"Quintin Soloviev","place":"Portofino, Liguria, Italy","kind":"village","n":2,"p":"a/a4"}
 ];
