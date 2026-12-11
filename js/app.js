@@ -372,11 +372,11 @@
         onTick: s => { $('gTime').textContent = fmtTime(s); if (s % 15 === 0) save(); },
         onChange: () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); },
         onSelect: n => { if (n) toast(n === 1 ? '1 piece selected: drag it to move' : `${n} pieces selected: drag any of them to move them all`); },
-        onComplete: elapsed => { save(); celebrate(elapsed); }
+        onComplete: elapsed => { $('btnDim').classList.remove('on'); game.setPlacedAlpha(1); save(); celebrate(elapsed); }
       });
       await game.init(k => setLoad(`Cutting ${cols * rows} pieces…`, 0.1 + k * 0.9));
-      game.setGhost(false); game.setEdgesOnly(false);
-      ['btnGhost', 'btnEdges', 'btnSelect'].forEach(b => $(b).classList.remove('on'));
+      game.setGhost(false); game.setEdgesOnly(false); game.setPlacedAlpha(1);
+      ['btnGhost', 'btnEdges', 'btnSelect', 'btnDim'].forEach(b => $(b).classList.remove('on'));
       setupBoxLid(it);
       if (!saved) save();
       hide('loading');
@@ -506,6 +506,8 @@
   $('btnFit').onclick = () => game && game.fitView();
   $('btnGhost').onclick = () => game && toggle('btnGhost', v => game.setGhost(v));
   $('btnEdges').onclick = () => game && toggle('btnEdges', v => { game.setEdgesOnly(v); toast(v ? 'Showing edge pieces only' : 'Showing all pieces'); });
+  const DIM_ALPHA = 0.2;
+  $('btnDim').onclick = () => game && toggle('btnDim', v => { game.setPlacedAlpha(v ? DIM_ALPHA : 1); toast(v ? 'Placed pieces dimmed so loose ones stand out' : 'Placed pieces shown normally'); });
   $('btnTidy').onclick = () => { if (game) { game.tidy(true); toast('Loose pieces sorted: edges closest to the board'); } };
   $('btnBox').onclick = () => setRef({ show: !ref.show });
   $('btnSelect').onclick = () => game && toggle('btnSelect', v => {
@@ -558,6 +560,7 @@
     else if (k === 'f') game.fitView();
     else if (k === 'g') $('btnGhost').click();
     else if (k === 'e') $('btnEdges').click();
+    else if (k === 'h') $('btnDim').click();
     else if (k === 'p') $('btnBox').click();
     else if (k === 't') $('btnTidy').click();
     else if (k === 'm') $('btnSound').click();

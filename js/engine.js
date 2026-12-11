@@ -66,6 +66,7 @@
       this.view = { x: 0, y: 0, z: 1 };
       this.ghost = false;
       this.edgesOnly = false;
+      this.placedAlpha = 1;      // < 1 fades pieces already placed on the board so loose ones stand out
       this.completed = false;
       this.elapsed = 0;
       this.pointers = new Map();
@@ -392,6 +393,10 @@
       for (const p of this.order) {
         if (p.x + pw + pad < vx0 || p.x - pad > vx1 || p.y + ph + pad < vy0 || p.y - pad > vy1) continue;
         if (this.isHidden(p)) continue;
+        if (p.placed && this.placedAlpha < 1) {
+          if (this.placedAlpha <= 0) continue;
+          ctx.globalAlpha = this.placedAlpha;
+        } else ctx.globalAlpha = 1;
         if (sel && sel.has(p.group)) selPieces.push(p);
         if (shadowDrag && lifted.has(p.group)) {
           ctx.save();
@@ -412,6 +417,7 @@
           ctx.drawImage(p.sprite, p.x - pad, p.y - pad, pw + 2 * pad, ph + 2 * pad);
         }
       }
+      ctx.globalAlpha = 1;
       if (selPieces.length) this.renderSelection(ctx, selPieces);
       if (this.marquee) this.renderMarquee(ctx);
       if (this.fx.length) this.renderFx(ctx);
@@ -776,6 +782,7 @@
 
     setGhost(v) { this.ghost = v; this.requestRender(); }
     setEdgesOnly(v) { this.edgesOnly = v; this.requestRender(); }
+    setPlacedAlpha(a) { this.placedAlpha = a; this.requestRender(); }
 
     /* ---------- persistence ---------- */
 

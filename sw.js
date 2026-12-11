@@ -1,6 +1,6 @@
 // Offline support: network-first for the app itself, falling back to the cached copy when offline.
 // Wikimedia photos are cache-first, so a photo downloaded once can be played again without a connection.
-const CACHE = 'jigsaw-haven-v3';
+const CACHE = 'jigsaw-haven-v4';
 const PHOTO_CACHE = 'jigsaw-haven-photos-v1';
 const MAX_PHOTOS = 400; // keeps thumbnails and full-size photos from growing the cache without limit
 const ASSETS = ['./', 'index.html', 'css/style.css', 'js/engine.js', 'js/art.js', 'js/photos.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg'];
