@@ -66,7 +66,7 @@
       this.view = { x: 0, y: 0, z: 1 };
       this.ghost = false;
       this.edgesOnly = false;
-      this.placedAlpha = 1;      // < 1 fades pieces already placed on the board so loose ones stand out
+      this.placedAlpha = 1;      // 0 hides pieces already placed on the board so loose ones stand out
       this.completed = false;
       this.elapsed = 0;
       this.pointers = new Map();
