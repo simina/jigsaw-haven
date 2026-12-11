@@ -243,9 +243,9 @@
     }
 
     /** Rearrange loose single pieces around the board; edge pieces nearest the board. */
-    tidy(edgesFirst) {
+    tidy(edgesFirst, then) {
       const loose = this.pieces.filter(p => !p.placed && this.groups.get(p.group).pieces.length === 1);
-      if (!loose.length) return;
+      if (!loose.length) { then && then(); return; }
       const rng = mulberry32((Date.now() & 0xffffff) ^ this.seed);
       let slots = this.makeSlots(loose.length + this.blockedSlots());
       // drop slots overlapped by multi-piece groups
@@ -263,7 +263,7 @@
         list = loose.map((p, i) => [p, sl[i]]);
       }
       const jit = this.sz * 0.1;
-      this.animateTo(list.filter(([, s]) => s).map(([p, s]) => [p, s[0] + (rng() - 0.5) * jit, s[1] + (rng() - 0.5) * jit]));
+      this.animateTo(list.filter(([, s]) => s).map(([p, s]) => [p, s[0] + (rng() - 0.5) * jit, s[1] + (rng() - 0.5) * jit]), then);
     }
 
     blockedSlots() {
@@ -281,7 +281,7 @@
       return { x0, y0, x1, y1 };
     }
 
-    animateTo(list) {
+    animateTo(list, then) {
       const start = performance.now(), dur = 550;
       const items = list.map(([p, x, y]) => ({ p, fx: p.x, fy: p.y, tx: x, ty: y }));
       const step = now => {
@@ -290,7 +290,7 @@
         for (const it of items) { it.p.x = it.fx + (it.tx - it.fx) * e; it.p.y = it.fy + (it.ty - it.fy) * e; }
         this.render();
         if (k < 1) requestAnimationFrame(step);
-        else this.changed();
+        else { this.changed(); then && then(); }
       };
       requestAnimationFrame(step);
     }
