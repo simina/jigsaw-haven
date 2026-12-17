@@ -10,7 +10,7 @@
 
   /* ---------------- photo collection (Wikimedia Commons) ---------------- */
   const PHOTO_MAX = 3840; // load photos at up to 3840 px wide: plenty for 3000 pieces
-  const PHOTO_KINDS = { mountain: 'Mountains', lake: 'Lakes', waterfall: 'Waterfalls', river: 'Rivers', forest: 'Forests', meadow: 'Meadows', coast: 'Coasts', glacier: 'Glaciers', volcano: 'Volcanoes', canyon: 'Canyons', desert: 'Deserts', village: 'Seaside villages' };
+  const PHOTO_KINDS = { mountain: 'Mountains', lake: 'Lakes', waterfall: 'Waterfalls', river: 'Rivers', forest: 'Forests', meadow: 'Meadows', coast: 'Coasts', glacier: 'Glaciers', volcano: 'Volcanoes', canyon: 'Canyons', desert: 'Deserts', village: 'Seaside villages', athos: 'Mount Athos' };
   const PHOTOS = window.PHOTOS || [];
   function photoUrl(ph, size) {
     const n = encodeURIComponent(ph.t.replace(/ /g, '_'));
