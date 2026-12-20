@@ -135,5 +135,5 @@ window.PHOTOS = [
   {"t":"View of Positano.jpg","w":6912,"h":5184,"lic":"CC BY 4.0","by":"Alexis Lours","place":"Positano, Amalfi Coast, Italy","kind":"village","n":2,"p":"4/43"},
   {"t":"Positano Sunset.JPG","w":4272,"h":2848,"lic":"CC BY 4.0","by":"JeCCo","place":"Positano at dusk, Italy","kind":"village","n":2,"p":"9/9b"},
   {"t":"Portofino harbor.jpg","w":5472,"h":3078,"lic":"CC BY 4.0","by":"Quintin Soloviev","place":"Portofino, Liguria, Italy","kind":"village","n":2,"p":"a/a4"},
-  {"t":"Mount Athos (7698222302).jpg","w":3467,"h":2488,"lic":"CC BY-SA 2.0","by":"michael clarke stuff","place":"Stone house, Mount Athos, Greece","kind":"athos","n":3,"p":"5/53"}
+  {"t":"Mount Athos (7698222302).jpg","w":3467,"h":2488,"lic":"CC BY-SA 2.0","by":"michael clarke stuff","place":"Mount Athos from the sea, Greece","kind":"athos","n":3,"p":"5/53"}
 ];
