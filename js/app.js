@@ -13,12 +13,16 @@
   const PHOTO_KINDS = { mountain: 'Mountains', lake: 'Lakes', waterfall: 'Waterfalls', river: 'Rivers', forest: 'Forests', meadow: 'Meadows', coast: 'Coasts', glacier: 'Glaciers', volcano: 'Volcanoes', canyon: 'Canyons', desert: 'Deserts', village: 'Seaside villages', athos: 'Mount Athos' };
   const PHOTOS = window.PHOTOS || [];
   function photoUrl(ph, size) {
+    if (ph.src === 'pexels') {
+      const base = `https://images.pexels.com/photos/${ph.id}/pexels-photo-${ph.id}.jpeg`;
+      return ph.w > size ? `${base}?auto=compress&cs=tinysrgb&w=${size}` : base;
+    }
     const n = encodeURIComponent(ph.t.replace(/ /g, '_'));
     return ph.w > size
       ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${ph.p}/${n}/${size}px-${n}`
       : `https://upload.wikimedia.org/wikipedia/commons/${ph.p}/${n}`;
   }
-  const photoPage = ph => 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(ph.t.replace(/ /g, '_'));
+  const photoPage = ph => ph.src === 'pexels' ? ph.url : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(ph.t.replace(/ /g, '_'));
   function photoItem(ph) {
     const s = Math.min(1, PHOTO_MAX / ph.w);
     return {
@@ -30,7 +34,7 @@
     el.textContent = '';
     if (!it || it.kind !== 'photo') { el.classList.add('hidden'); return; }
     const ph = it.photo, a = document.createElement('a');
-    a.href = photoPage(ph); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Wikimedia Commons';
+    a.href = photoPage(ph); a.target = '_blank'; a.rel = 'noopener'; a.textContent = ph.src === 'pexels' ? 'Pexels' : 'Wikimedia Commons';
     el.append(`Photo by ${ph.by} · ${ph.lic} · `, a);
     el.classList.remove('hidden');
   }
