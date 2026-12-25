@@ -511,7 +511,7 @@
   $('btnGhost').onclick = () => game && toggle('btnGhost', v => game.setGhost(v));
   $('btnEdges').onclick = () => game && toggle('btnEdges', v => { game.setEdgesOnly(v); toast(v ? 'Showing edge pieces only' : 'Showing all pieces'); });
   $('btnHidePlaced').onclick = () => game && toggle('btnHidePlaced', v => { game.setPlacedAlpha(v ? 0 : 1); toast(v ? 'Placed pieces hidden: only loose pieces are shown' : 'Placed pieces shown again'); });
-  $('btnTidy').onclick = () => { if (game) { game.tidy(true); toast('Loose pieces sorted: edges closest to the board'); } };
+  $('btnTidy').onclick = () => { if (game) toast(game.tidy(true) ? 'Loose pieces moved next to the gaps' : 'Loose pieces sorted: edges closest to the board'); };
   $('btnBox').onclick = () => setRef({ show: !ref.show });
   $('btnSelect').onclick = () => game && toggle('btnSelect', v => {
     game.setSelectMode(v);
