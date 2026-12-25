@@ -29,7 +29,7 @@ Note: browsers only allow installing and offline use over `https://` or `localho
 - **My Images:** import your own photos (stored on the device). Use images 4000 px or wider for 1000+ pieces.
 - Classic knob-and-socket piece shapes with embossed edges, pieces scattered around the board like a real table.
 - Pieces snap together and lock onto the board when they are in the right place.
-- Tools: zoom and pan (mouse wheel, trackpad, pinch), **Edges** (show edge pieces only), **Sort** (edge pieces nearest the board), **Select** (drag a box around loose pieces, then drag one of them to move them all; on a computer Shift+drag works anytime), **Ghost** (faint picture on the board), **Picture** (movable reference picture), table colours, full screen.
+- Tools: zoom and pan (mouse wheel, trackpad, pinch), **Edges** (show edge pieces only), **Sort** (edge pieces nearest the board; once half the puzzle is placed, loose pieces gather next to the remaining gaps in random order), **Select** (drag a box around loose pieces, then drag one of them to move them all; on a computer Shift+drag works anytime), **Ghost** (faint picture on the board), **Picture** (movable reference picture), table colours, full screen.
 - Progress auto-saves, so you can continue any puzzle later. There is also a timer and a completion celebration.
 
 - Pieces that click into place flash and sparkle, with a click sound (a soft chime when they lock onto the board). Sound can be muted.

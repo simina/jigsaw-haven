@@ -242,15 +242,22 @@
       this.shuffle(this.order, rng);
     }
 
-    /** Rearrange loose single pieces around the board; edge pieces nearest the board. */
+    /**
+     * Rearrange loose single pieces around the board; edge pieces nearest the board.
+     * Once half the puzzle is placed they gather beside the remaining gaps instead.
+     * Returns true when the pieces were gathered beside the gaps.
+     */
     tidy(edgesFirst) {
       const loose = this.pieces.filter(p => !p.placed && this.groups.get(p.group).pieces.length === 1);
-      if (!loose.length) return;
+      if (!loose.length) return false;
+      const nearGaps = this.placedCount * 2 >= this.pieces.length;
       const rng = mulberry32((Date.now() & 0xffffff) ^ this.seed);
-      let slots = this.makeSlots(loose.length + this.blockedSlots());
+      // near the gaps, offer spare slots so pieces can stack up on one side
+      let slots = this.makeSlots(loose.length * (nearGaps ? 4 : 1) + this.blockedSlots());
       // drop slots overlapped by multi-piece groups
       const big = [...this.groups.values()].filter(g => g.pieces.length > 1).map(g => this.groupBounds(g));
       slots = slots.filter(([x, y]) => !big.some(b => x + this.pw > b.x0 && x < b.x1 && y + this.ph > b.y0 && y < b.y1));
+      if (nearGaps) slots = this.slotsByGaps(slots, loose.length, rng);
       slots.sort((a, b) => this.distToBoard(a[0], a[1]) - this.distToBoard(b[0], b[1]));
       let list;
       if (edgesFirst) {
@@ -264,6 +271,31 @@
       }
       const jit = this.sz * 0.1;
       this.animateTo(list.filter(([, s]) => s).map(([p, s]) => [p, s[0] + (rng() - 0.5) * jit, s[1] + (rng() - 0.5) * jit]));
+      return nearGaps;
+    }
+
+    /**
+     * Pick n slots beside the empty cells of the board: each gap cell takes the nearest free slot,
+     * so bigger gaps get more slots. Uses only where the gaps are, never which piece fits where.
+     */
+    slotsByGaps(slots, n, rng) {
+      const toEdge = p => Math.min(p.col, this.cols - 1 - p.col, p.row, this.rows - 1 - p.row);
+      const gaps = this.shuffle(this.pieces.filter(p => !p.placed), rng).slice(0, n)
+        .sort((a, b) => toEdge(a) - toEdge(b));
+      const free = slots.slice(), picked = [];
+      for (const p of gaps) {
+        if (!free.length) break;
+        const gx = p.col * this.pw, gy = p.row * this.ph;
+        let best = 0, bestD = Infinity;
+        for (let i = 0; i < free.length; i++) {
+          const dx = free[i][0] - gx, dy = free[i][1] - gy, d = dx * dx + dy * dy;
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        picked.push(free[best]);
+        free[best] = free[free.length - 1];
+        free.pop();
+      }
+      return picked;
     }
 
     blockedSlots() {
