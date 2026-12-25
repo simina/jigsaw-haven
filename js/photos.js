@@ -135,6 +135,7 @@ window.PHOTOS = [
   {"t":"View of Positano.jpg","w":6912,"h":5184,"lic":"CC BY 4.0","by":"Alexis Lours","place":"Positano, Amalfi Coast, Italy","kind":"village","n":2,"p":"4/43"},
   {"t":"Positano Sunset.JPG","w":4272,"h":2848,"lic":"CC BY 4.0","by":"JeCCo","place":"Positano at dusk, Italy","kind":"village","n":2,"p":"9/9b"},
   {"t":"Portofino harbor.jpg","w":5472,"h":3078,"lic":"CC BY 4.0","by":"Quintin Soloviev","place":"Portofino, Liguria, Italy","kind":"village","n":2,"p":"a/a4"},
+  {"t":"Santa Maddelena Church and Mountains.jpg","w":7763,"h":5175,"lic":"CC BY-SA 2.0","by":"Eric Kilby","place":"Santa Maddalena in autumn, Dolomites, Italy","kind":"mountain","n":3,"p":"b/b1"},
   {"t":"Mount Athos (7698222302).jpg","w":3467,"h":2488,"lic":"CC BY-SA 2.0","by":"michael clarke stuff","place":"Mount Athos from the sea, Greece","kind":"athos","n":3,"p":"5/53"},
   {"t":"pexels-40042297","src":"pexels","id":40042297,"url":"https://www.pexels.com/photo/scenic-view-of-monastery-on-mount-athos-greece-40042297/","w":5932,"h":3955,"lic":"Pexels License","by":"BAB2056","place":"Coastal monastery, Mount Athos","kind":"athos","n":3},
   {"t":"pexels-40042302","src":"pexels","id":40042302,"url":"https://www.pexels.com/photo/monastery-on-athosz-hegy-greece-coastline-40042302/","w":6000,"h":4000,"lic":"Pexels License","by":"BAB2056","place":"Monastery tower by the sea, Mount Athos","kind":"athos","n":3},
